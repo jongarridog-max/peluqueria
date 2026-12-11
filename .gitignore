@@ -1,0 +1,5 @@
+target/
+.idea/
+*.iml
+src/main/resources/config.properties
+!.mvn/wrapper/maven-wrapper.jar
