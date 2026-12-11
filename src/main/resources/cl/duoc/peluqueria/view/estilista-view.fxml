@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<HBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="cl.duoc.peluqueria.controller.EstilistaController" spacing="16">
+    <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
+
+    <VBox spacing="8" prefWidth="445" minWidth="430">
+        <Label text="Datos del estilista" style="-fx-font-weight: bold;"/>
+
+        <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS">
+            <content>
+                <VBox spacing="8">
+                    <padding><Insets top="4" right="8" bottom="6" left="4"/></padding>
+
+                    <GridPane hgap="10" vgap="7">
+                        <columnConstraints>
+                            <ColumnConstraints minWidth="95"/>
+                            <ColumnConstraints hgrow="ALWAYS"/>
+                        </columnConstraints>
+                        <Label text="RUT" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                        <TextField fx:id="txtRut" promptText="12.345.678-5" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                        <Label text="Nombre" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                        <TextField fx:id="txtNombre" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                        <Label text="Apellido" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                        <TextField fx:id="txtApellido" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                        <Label text="Teléfono" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                        <TextField fx:id="txtTelefono" promptText="+56912345678" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                        <Label text="Correo" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                        <TextField fx:id="txtCorreo" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+                        <Label text="Especialidad" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+                        <ComboBox fx:id="cbEspecialidad" promptText="Seleccione" maxWidth="Infinity"
+                                  GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+                    </GridPane>
+
+                    <CheckBox fx:id="chkActivo" text="Estilista activo" selected="true"/>
+
+                    <Separator/>
+
+                    <HBox spacing="6" alignment="CENTER_LEFT">
+                        <Label text="Disponibilidad semanal:" style="-fx-font-weight: bold;"/>
+                        <Button text="Lun-Sáb 10:00-19:00" onAction="#onHorarioEstandar"/>
+                    </HBox>
+                    <HBox spacing="6" alignment="CENTER_LEFT">
+                        <Label text="Ver semana del:"/>
+                        <Button text="&lt;" onAction="#onSemanaAnterior"/>
+                        <DatePicker fx:id="dpSemana" prefWidth="125"/>
+                        <Button text="&gt;" onAction="#onSemanaSiguiente"/>
+                        <Label fx:id="lblRangoSemana" style="-fx-text-fill: #0d47a1; -fx-font-size: 11px;"/>
+                    </HBox>
+                    <VBox fx:id="boxHorarios" spacing="4"/>
+                    <Label text="Nota: los horarios aplican por día de la semana (puedes navegar para ver las fechas del mes)."
+                           wrapText="true" style="-fx-text-fill: #555555; -fx-font-size: 10.5px;"/>
+
+                    <Separator/>
+
+                    <Label text="Servicios que realiza este estilista:" style="-fx-font-weight: bold;"/>
+                    <VBox fx:id="boxServicios" spacing="4"/>
+                </VBox>
+            </content>
+        </ScrollPane>
+
+        <HBox spacing="8">
+            <Button fx:id="btnGuardar" text="Registrar" onAction="#onGuardar" defaultButton="true"/>
+            <Button fx:id="btnCancelar" text="Cancelar" onAction="#onCancelar"/>
+            <Button text="Eliminar" onAction="#onEliminar"/>
+            <Button text="Actualizar" onAction="#onActualizar"/>
+        </HBox>
+        <Label fx:id="lblMensaje" wrapText="true" maxWidth="Infinity"/>
+    </VBox>
+
+    <VBox spacing="8" HBox.hgrow="ALWAYS">
+        <HBox spacing="8" alignment="CENTER_LEFT">
+            <Label text="Buscar"/>
+            <TextField fx:id="txtBuscar" promptText="Nombre o RUT del estilista" HBox.hgrow="ALWAYS"/>
+        </HBox>
+        <TableView fx:id="tabla" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="colId" text="ID" prefWidth="45"/>
+                <TableColumn fx:id="colRut" text="RUT" prefWidth="95"/>
+                <TableColumn fx:id="colNombre" text="Estilista" prefWidth="145"/>
+                <TableColumn fx:id="colEspecialidad" text="Especialidad" prefWidth="135"/>
+                <TableColumn fx:id="colServicios" text="Servicios asignados" prefWidth="260"/>
+                <TableColumn fx:id="colActivo" text="Activo" prefWidth="55"/>
+            </columns>
+        </TableView>
+    </VBox>
+</HBox>
