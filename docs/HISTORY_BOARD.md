@@ -20,7 +20,7 @@
 | **Construcción — Interfaz Clientes y Estilistas** | Pantallas `cliente-view.fxml` y `estilista-view.fxml` con CRUD, motivo al eliminar clientes y disponibilidad semanal con fechas del mes (commit `28141d7`). | Camila Echeverría (vistas) y Jonathan Garrido (DAOs/horarios) | Hecho | Integrar pantalla principal y agenda de citas |
 | **Construcción — Agenda de Citas** | Pantalla `cita-view.fxml`, `CitaController`, `main-view.fxml` y `MainController` con recarga automática entre pestañas, cálculo automático de duración/precio y cambio de estados (commit `203717a`). | Jonathan Garrido y Camila Echeverría | Hecho | Documentar ejecución y realizar pruebas |
 | **Pruebas** | Plan de pruebas funcionales documentado (`docs/PRUEBAS.md`) con 17 casos (CRUD, citas, choque de horarios, fuera de horario, asignación estilista-servicio, RUT inválido, stock y error sin MySQL). | Jonathan Garrido y Camila Echeverría | En curso | Adjuntar capturas de los casos pendientes al informe |
-| **Cierre** | `README.md`, History Board actualizado, borrador completo del informe final (`docs/INFORME.md`) y guion de exposición de 10 minutos. | Jonathan Garrido y Camila Echeverría | En curso | Pegar capturas en Word/PDF y ensayar presentación |
+| **Cierre** | `README.md`, History Board actualizado, informe final (`docs/INFORME.md`) y preparación de exposición. | Jonathan Garrido y Camila Echeverría | En curso | Pegar capturas en Word/PDF y ensayar presentación |
 
 ---
 
@@ -57,16 +57,3 @@
 4. **Registro de motivo al cancelar citas o eliminar clientes:**
    - *Causa:* Se necesitaba diferenciar el motivo al dar de baja una cita o cliente.
    - *Solución:* Se añadió un selector de motivo (*Por cancelación de hora*, *No confirmó hora*, *No se presentó*) mediante `Mensajes.elegirMotivo(...)`, registrando `NO_ASISTIO` en citas cuando el cliente no se presentó.
-
----
-
-## 4. Guion sugerido para la presentación (máximo 10 minutos)
-
-| Tiempo | Tema | Responsable |
-|---|---|---|
-| 0:00 – 1:00 | Presentación del equipo, problema de la peluquería y caso de uso | Jonathan Garrido |
-| 1:00 – 3:00 | Modelo de dominio (herencia, interfaz, polimorfismo), arquitectura por capas y elección de MySQL | Camila Echeverría |
-| 3:00 – 6:30 | Demostración en vivo: CRUD de servicios, clientes, estilistas (horarios) y agendamiento de cita con choque de horarios | Camila Echeverría y Jonathan Garrido |
-| 6:30 – 8:00 | Explicación de JDBC, `DatabaseConnection`, `PreparedStatement`, DAO y transacciones (`commit`/`rollback`) | Jonathan Garrido |
-| 8:00 – 9:00 | Pruebas realizadas, History Board, dificultades resueltas e historial Git | Camila Echeverría |
-| 9:00 – 10:00 | Conclusiones y cierre | Ambos |
