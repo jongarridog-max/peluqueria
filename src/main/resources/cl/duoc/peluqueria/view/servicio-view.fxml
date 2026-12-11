@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<HBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="cl.duoc.peluqueria.controller.ServicioController" spacing="16">
+    <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
+
+    <VBox spacing="9" prefWidth="370" minWidth="360">
+        <Label text="Catálogo de servicios" style="-fx-font-weight: bold;"/>
+        <GridPane hgap="10" vgap="8">
+            <columnConstraints>
+                <ColumnConstraints minWidth="125"/>
+                <ColumnConstraints hgrow="ALWAYS"/>
+            </columnConstraints>
+            <Label text="Nombre del servicio" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+            <TextField fx:id="txtNombre" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+            <Label text="Categoría" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+            <ComboBox fx:id="cbCategoria" promptText="Seleccione" maxWidth="Infinity"
+                      GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+            <Label text="Precio (CLP)" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+            <TextField fx:id="txtPrecio" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+            <Label text="Duración (min)" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+            <TextField fx:id="txtDuracion" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+        </GridPane>
+
+        <CheckBox fx:id="chkActivo" text="Servicio activo" selected="true"/>
+
+        <Label text="Estilistas que realizan este servicio:" style="-fx-font-weight: bold;"/>
+        <ScrollPane fitToWidth="true" prefHeight="115" minHeight="95">
+            <content>
+                <VBox fx:id="boxEstilistas" spacing="6">
+                    <padding><Insets top="6" right="8" bottom="6" left="8"/></padding>
+                </VBox>
+            </content>
+        </ScrollPane>
+
+        <HBox spacing="8">
+            <Button fx:id="btnGuardar" text="Registrar" onAction="#onGuardar" defaultButton="true"/>
+            <Button fx:id="btnCancelar" text="Cancelar" onAction="#onCancelar"/>
+            <Button text="Eliminar" onAction="#onEliminar"/>
+            <Button text="Actualizar" onAction="#onActualizar"/>
+        </HBox>
+        <Label fx:id="lblMensaje" wrapText="true" maxWidth="Infinity"/>
+    </VBox>
+
+    <VBox spacing="8" HBox.hgrow="ALWAYS">
+        <HBox spacing="8" alignment="CENTER_LEFT">
+            <Label text="Buscar"/>
+            <TextField fx:id="txtBuscar" promptText="Nombre del servicio" HBox.hgrow="ALWAYS"/>
+        </HBox>
+        <TableView fx:id="tabla" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="colId" text="ID" prefWidth="45"/>
+                <TableColumn fx:id="colNombre" text="Servicio" prefWidth="210"/>
+                <TableColumn fx:id="colCategoria" text="Categoría" prefWidth="110"/>
+                <TableColumn fx:id="colPrecio" text="Precio" prefWidth="80"/>
+                <TableColumn fx:id="colDuracion" text="Duración" prefWidth="75"/>
+                <TableColumn fx:id="colEstilistas" text="Estilistas" prefWidth="210"/>
+                <TableColumn fx:id="colActivo" text="Activo" prefWidth="55"/>
+            </columns>
+        </TableView>
+    </VBox>
+</HBox>
