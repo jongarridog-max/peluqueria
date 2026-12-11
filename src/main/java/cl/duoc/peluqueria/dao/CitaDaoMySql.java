@@ -1,0 +1,242 @@
+package cl.duoc.peluqueria.dao;
+
+import cl.duoc.peluqueria.exception.*;
+import cl.duoc.peluqueria.model.*;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+public class CitaDaoMySql extends BaseDao implements CitaDAO {
+
+    private static final String SQL_SOLAPAMIENTO =
+            "SELECT COUNT(*) FROM cita WHERE id_estilista = ? "
+                    + "AND estado IN ('PENDIENTE','CONFIRMADA','ATENDIDA') "
+                    + "AND fecha_hora_inicio < ? AND fecha_hora_fin > ? AND id_cita <> ?";
+    private static final String SQL_INSERTAR_CITA =
+            "INSERT INTO cita (id_cliente, id_estilista, fecha_hora_inicio, fecha_hora_fin, estado, total) "
+                    + "VALUES (?, ?, ?, ?, ?, ?)";
+    private static final String SQL_INSERTAR_SERVICIO =
+            "INSERT INTO cita_servicio (id_cita, id_servicio, precio_aplicado, duracion_aplicada) VALUES (?, ?, ?, ?)";
+    private static final String SQL_INSERTAR_PRODUCTO =
+            "INSERT INTO cita_producto (id_cita, id_producto, cantidad, precio_aplicado) VALUES (?, ?, ?, ?)";
+    private static final String SQL_LEER_ESTADO = "SELECT estado FROM cita WHERE id_cita = ? FOR UPDATE";
+    private static final String SQL_ACTUALIZAR_ESTADO = "UPDATE cita SET estado = ? WHERE id_cita = ?";
+    private static final String SQL_PRODUCTOS_CITA =
+            "SELECT cp.id_producto, cp.cantidad, p.nombre FROM cita_producto cp "
+                    + "JOIN producto p ON p.id_producto = cp.id_producto WHERE cp.id_cita = ?";
+    private static final String SQL_DESCONTAR_STOCK =
+            "UPDATE producto SET stock = stock - ? WHERE id_producto = ? AND stock >= ?";
+    private static final String SQL_AGENDA =
+            "SELECT c.id_cita, c.fecha_hora_inicio, c.fecha_hora_fin, c.estado, c.total, "
+                    + "CONCAT(cl.nombre, ' ', cl.apellido) AS cliente, CONCAT(e.nombre, ' ', e.apellido) AS estilista "
+                    + "FROM cita c JOIN cliente cl ON cl.id_cliente = c.id_cliente "
+                    + "JOIN estilista e ON e.id_estilista = c.id_estilista "
+                    + "WHERE c.fecha_hora_inicio >= ? AND c.fecha_hora_inicio < ? ORDER BY c.fecha_hora_inicio";
+    private static final String SQL_AGENDA_DESDE =
+            "SELECT c.id_cita, c.fecha_hora_inicio, c.fecha_hora_fin, c.estado, c.total, "
+                    + "CONCAT(cl.nombre, ' ', cl.apellido) AS cliente, CONCAT(e.nombre, ' ', e.apellido) AS estilista "
+                    + "FROM cita c JOIN cliente cl ON cl.id_cliente = c.id_cliente "
+                    + "JOIN estilista e ON e.id_estilista = c.id_estilista "
+                    + "WHERE c.fecha_hora_inicio >= ? ORDER BY c.fecha_hora_inicio";
+    private static final String SQL_ELIMINAR = "DELETE FROM cita WHERE id_cita = ?";
+
+    @Override
+    public void insertar(Cita cita) throws PersistenciaException, HorarioNoDisponibleException {
+        try (Connection con = obtenerConexion()) {
+            con.setAutoCommit(false);  // inicia la transacción
+            try {
+                if (haySolapamiento(con, cita)) {
+                    throw new HorarioNoDisponibleException(cita.getEstilista().getNombreCompleto()
+                            + " ya tiene una cita que se cruza con ese horario.");
+                }
+                int idCita = insertarCabecera(con, cita);
+                insertarDetalle(con, idCita, cita);
+                con.commit();
+                cita.setId(idCita);
+            } catch (SQLException | HorarioNoDisponibleException e) {
+                con.rollback();  // si algo falla, no queda nada a medias
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw traducir("No se pudo registrar la cita", e);
+        }
+    }
+
+    @Override
+    public void cambiarEstado(int idCita, EstadoCita nuevo) throws PersistenciaException, StockInsuficienteException {
+        try (Connection con = obtenerConexion()) {
+            con.setAutoCommit(false);
+            try {
+                EstadoCita actual = leerEstado(con, idCita);
+                if (!actual.ocupaAgenda() || actual == EstadoCita.ATENDIDA) {
+                    throw new PersistenciaException("La cita ya está " + actual + " y no puede cambiar de estado.");
+                }
+                if (nuevo == EstadoCita.ATENDIDA) {
+                    descontarStock(con, idCita);
+                }
+                try (PreparedStatement ps = con.prepareStatement(SQL_ACTUALIZAR_ESTADO)) {
+                    ps.setString(1, nuevo.name());
+                    ps.setInt(2, idCita);
+                    ps.executeUpdate();
+                }
+                con.commit();
+            } catch (SQLException | PersistenciaException | StockInsuficienteException e) {
+                con.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw traducir("No se pudo cambiar el estado de la cita", e);
+        }
+    }
+
+    @Override
+    public List<CitaResumen> listarPorFecha(LocalDate fecha) throws PersistenciaException {
+        List<CitaResumen> lista = new ArrayList<>();
+        try (Connection con = obtenerConexion(); PreparedStatement ps = con.prepareStatement(SQL_AGENDA)) {
+            ps.setObject(1, fecha.atStartOfDay());
+            ps.setObject(2, fecha.plusDays(1).atStartOfDay());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearResumen(rs));
+                }
+            }
+        } catch (SQLException e) {
+            throw traducir("No se pudo leer la agenda", e);
+        }
+        return lista;
+    }
+
+    @Override
+    public List<CitaResumen> listarDesde(LocalDate desde) throws PersistenciaException {
+        List<CitaResumen> lista = new ArrayList<>();
+        try (Connection con = obtenerConexion(); PreparedStatement ps = con.prepareStatement(SQL_AGENDA_DESDE)) {
+            ps.setObject(1, desde.atStartOfDay());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearResumen(rs));
+                }
+            }
+        } catch (SQLException e) {
+            throw traducir("No se pudo leer la agenda", e);
+        }
+        return lista;
+    }
+
+    @Override
+    public void eliminar(int idCita) throws PersistenciaException {
+        try (Connection con = obtenerConexion();
+             PreparedStatement ps = con.prepareStatement(SQL_ELIMINAR)) {
+            ps.setInt(1, idCita);
+            if (ps.executeUpdate() == 0) {
+                throw new PersistenciaException("No existe una cita con ID " + idCita + ".");
+            }
+        } catch (SQLException e) {
+            throw traducir("No se pudo eliminar la cita", e);
+        }
+    }
+
+    private CitaResumen mapearResumen(ResultSet rs) throws SQLException {
+        return new CitaResumen(
+                rs.getInt("id_cita"),
+                rs.getObject("fecha_hora_inicio", LocalDateTime.class),
+                rs.getObject("fecha_hora_fin", LocalDateTime.class),
+                rs.getString("cliente"),
+                rs.getString("estilista"),
+                EstadoCita.valueOf(rs.getString("estado")),
+                rs.getInt("total"));
+    }
+
+    // ------------------------------------------------------------ apoyo (todo con PreparedStatement)
+
+    /** Dos citas se cruzan si una empieza antes de que termine la otra y termina después de que empiece. */
+    private boolean haySolapamiento(Connection con, Cita cita) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement(SQL_SOLAPAMIENTO)) {
+            ps.setInt(1, cita.getEstilista().getId());
+            ps.setObject(2, cita.getFin());
+            ps.setObject(3, cita.getInicio());
+            ps.setInt(4, cita.getId());  // 0 si es nueva: excluye a la propia cita al reprogramar
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1) > 0;
+            }
+        }
+    }
+
+    private int insertarCabecera(Connection con, Cita cita) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement(SQL_INSERTAR_CITA, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setInt(1, cita.getCliente().getId());
+            ps.setInt(2, cita.getEstilista().getId());
+            ps.setObject(3, cita.getInicio());
+            ps.setObject(4, cita.getFin());
+            ps.setString(5, cita.getEstado().name());
+            ps.setInt(6, cita.calcularTotal());
+            ps.executeUpdate();
+            try (ResultSet claves = ps.getGeneratedKeys()) {
+                claves.next();
+                return claves.getInt(1);
+            }
+        }
+    }
+
+    private void insertarDetalle(Connection con, int idCita, Cita cita) throws SQLException {
+        try (PreparedStatement psS = con.prepareStatement(SQL_INSERTAR_SERVICIO);
+             PreparedStatement psP = con.prepareStatement(SQL_INSERTAR_PRODUCTO)) {
+            for (ItemCita item : cita.getItems()) {
+                if (item instanceof CitaServicio cs) {
+                    psS.setInt(1, idCita);
+                    psS.setInt(2, cs.getItem().getId());
+                    psS.setInt(3, cs.getPrecioAplicado());
+                    psS.setInt(4, cs.getDuracionMin());
+                    psS.addBatch();
+                } else if (item instanceof CitaProducto cp) {
+                    psP.setInt(1, idCita);
+                    psP.setInt(2, cp.getItem().getId());
+                    psP.setInt(3, cp.getCantidad());
+                    psP.setInt(4, cp.getPrecioAplicado());
+                    psP.addBatch();
+                }
+            }
+            psS.executeBatch();
+            psP.executeBatch();
+        }
+    }
+
+    private EstadoCita leerEstado(Connection con, int idCita) throws SQLException, PersistenciaException {
+        try (PreparedStatement ps = con.prepareStatement(SQL_LEER_ESTADO)) {
+            // FOR UPDATE bloquea la fila
+            ps.setInt(1, idCita);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    throw new PersistenciaException("La cita " + idCita + " no existe.");
+                }
+                return EstadoCita.valueOf(rs.getString("estado"));
+            }
+        }
+    }
+
+    /** El UPDATE solo descuenta si hay stock suficiente; si no afecta ninguna fila, se aborta todo. */
+    private void descontarStock(Connection con, int idCita) throws SQLException, StockInsuficienteException {
+        try (PreparedStatement psItems = con.prepareStatement(SQL_PRODUCTOS_CITA);
+             PreparedStatement psDescuento = con.prepareStatement(SQL_DESCONTAR_STOCK)) {
+            psItems.setInt(1, idCita);
+            try (ResultSet rs = psItems.executeQuery()) {
+                while (rs.next()) {
+                    int cantidad = rs.getInt("cantidad");
+                    psDescuento.setInt(1, cantidad);
+                    psDescuento.setInt(2, rs.getInt("id_producto"));
+                    psDescuento.setInt(3, cantidad);
+                    if (psDescuento.executeUpdate() == 0) {
+                        throw new StockInsuficienteException("No hay stock suficiente de " + rs.getString("nombre") + ".");
+                    }
+                }
+            }
+        }
+    }
+}
