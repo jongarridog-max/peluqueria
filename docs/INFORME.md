@@ -195,9 +195,21 @@ flowchart LR
 
 ## 7. Pruebas realizadas
 
-El detalle completo de los 17 casos de prueba funcionales (CRUD, validaciones de RUT/correo/precio/duración, citas válidas, choque de horarios, fuera de horario, asignación de servicios, stock y manejo de error sin MySQL) está documentado en **`docs/PRUEBAS.md`**.
+El detalle completo de los casos de prueba funcionales (CRUD, validaciones de RUT/correo/precio/duración, citas válidas, choque de horarios, fuera de horario, asignación de servicios, stock y manejo de error sin MySQL) y las capturas completas están documentados en **`docs/PRUEBAS.md`** (`docs/capturas/`).
 
-> *[Espacio para insertar las capturas de pantalla de la aplicación funcionando y de las pruebas ejecutadas al exportar este informe a Word o PDF].*
+### Evidencias principales de funcionamiento
+
+**Esquema relacional verificado en MySQL (10 tablas):**  
+![Tablas MySQL](capturas/00_mysql_tablas.jpg)
+
+**CRUD de catálogo de servicios conectado a MySQL:**  
+![Catálogo de servicios](capturas/02_registro_servicio_manicure.png)
+
+**Agenda y agendamiento de citas con control de horarios:**  
+![Agenda de citas](capturas/08_cita_agendada.jpg)
+
+**Manejo controlado de errores de conexión/credenciales MySQL (sin cierre inesperado):**  
+![Error controlado MySQL](capturas/17_error_conexion_controlado.png)
 
 ---
 
