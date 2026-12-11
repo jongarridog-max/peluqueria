@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<HBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="cl.duoc.peluqueria.controller.CitaController" spacing="16">
+    <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
+
+    <VBox spacing="8" prefWidth="420" minWidth="400">
+        <Label text="Agendar nueva cita" style="-fx-font-weight: bold;"/>
+
+        <GridPane hgap="10" vgap="7">
+            <columnConstraints>
+                <ColumnConstraints minWidth="95"/>
+                <ColumnConstraints hgrow="ALWAYS"/>
+            </columnConstraints>
+
+            <Label text="Cliente" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+            <HBox spacing="6" GridPane.rowIndex="0" GridPane.columnIndex="1">
+                <ComboBox fx:id="cbCliente" promptText="Seleccione cliente" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                <Button text="+ Nuevo" minWidth="-Infinity" onAction="#onNuevoCliente"/>
+            </HBox>
+
+            <Label text="Estilista" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+            <ComboBox fx:id="cbEstilista" promptText="Seleccione estilista" maxWidth="Infinity"
+                      GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+            <Label text="Fecha y hora" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+            <HBox spacing="8" GridPane.rowIndex="2" GridPane.columnIndex="1">
+                <DatePicker fx:id="dpFecha" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                <ComboBox fx:id="cbHora" prefWidth="95"/>
+            </HBox>
+        </GridPane>
+
+        <Label fx:id="lblHorarioEstilista" style="-fx-text-fill: #555555; -fx-font-size: 11px;"/>
+
+        <Separator/>
+
+        <Label text="Servicio (carga precio y duración por defecto)" style="-fx-font-weight: bold;"/>
+        <HBox spacing="8">
+            <ComboBox fx:id="cbServicio" promptText="Seleccione servicio" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+            <Button text="+ Servicio" minWidth="-Infinity" onAction="#onAgregarServicio"/>
+        </HBox>
+        <CheckBox fx:id="chkSoloCompatibles" text="Mostrar solo servicios asignados al estilista" selected="true"/>
+        <Label fx:id="lblInfoServicio" wrapText="true" style="-fx-text-fill: #0d47a1; -fx-font-size: 11px;"/>
+
+        <HBox spacing="8" alignment="CENTER_LEFT">
+            <ComboBox fx:id="cbProducto" promptText="Producto opcional" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+            <TextField fx:id="txtCantidad" prefWidth="45" minWidth="45" promptText="Cant."/>
+            <Button text="+ Producto" minWidth="-Infinity" onAction="#onAgregarProducto"/>
+        </HBox>
+
+        <ListView fx:id="lvItems" prefHeight="105" minHeight="85"/>
+
+        <HBox spacing="8" alignment="CENTER_LEFT">
+            <Button text="Quitar ítem" onAction="#onQuitarItem"/>
+            <Label fx:id="lblResumen" style="-fx-font-weight: bold;" HBox.hgrow="ALWAYS"/>
+        </HBox>
+
+        <HBox spacing="8">
+            <Button text="Agendar cita" onAction="#onAgendar" defaultButton="true"/>
+            <Button text="Limpiar" onAction="#onLimpiar"/>
+        </HBox>
+
+        <Label fx:id="lblMensaje" wrapText="true" maxWidth="Infinity"/>
+    </VBox>
+
+    <VBox spacing="8" HBox.hgrow="ALWAYS">
+        <HBox spacing="8" alignment="CENTER_LEFT">
+            <Label text="Agenda de citas" style="-fx-font-weight: bold;"/>
+            <DatePicker fx:id="dpFiltroFecha" prefWidth="135"/>
+            <Button text="Filtrar fecha" onAction="#onFiltrarFecha"/>
+            <Button text="Ver próximas" onAction="#onVerProximas"/>
+            <Button text="Actualizar" onAction="#onActualizar"/>
+        </HBox>
+
+        <TableView fx:id="tabla" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="colId" text="ID" prefWidth="45"/>
+                <TableColumn fx:id="colFechaHora" text="Fecha y hora" prefWidth="155"/>
+                <TableColumn fx:id="colCliente" text="Cliente" prefWidth="150"/>
+                <TableColumn fx:id="colEstilista" text="Estilista" prefWidth="150"/>
+                <TableColumn fx:id="colEstado" text="Estado" prefWidth="95"/>
+                <TableColumn fx:id="colTotal" text="Total" prefWidth="85"/>
+            </columns>
+        </TableView>
+
+        <HBox spacing="8" alignment="CENTER_LEFT">
+            <Button text="Confirmar" onAction="#onConfirmar"/>
+            <Button text="Marcar atendida" onAction="#onMarcarAtendida"/>
+            <Button text="Cancelar cita" onAction="#onCancelarCita"/>
+            <Button text="Eliminar cita" onAction="#onEliminarCita"/>
+        </HBox>
+    </VBox>
+</HBox>
