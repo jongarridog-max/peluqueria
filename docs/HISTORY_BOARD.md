@@ -19,8 +19,8 @@
 | **Construcción — Interfaz Servicios** | Pantalla `servicio-view.fxml` y `ServicioController` con CRUD completo, filtro de búsqueda, botón Actualizar y asignación de estilistas por servicio (commit `d7bb797`). | Camila Echeverría | Hecho | Construir módulos de clientes y estilistas |
 | **Construcción — Interfaz Clientes y Estilistas** | Pantallas `cliente-view.fxml` y `estilista-view.fxml` con CRUD, motivo al eliminar clientes y disponibilidad semanal con fechas del mes (commit `28141d7`). | Camila Echeverría (vistas) y Jonathan Garrido (DAOs/horarios) | Hecho | Integrar pantalla principal y agenda de citas |
 | **Construcción — Agenda de Citas** | Pantalla `cita-view.fxml`, `CitaController`, `main-view.fxml` y `MainController` con recarga automática entre pestañas, cálculo automático de duración/precio y cambio de estados (commit `203717a`). | Jonathan Garrido y Camila Echeverría | Hecho | Documentar ejecución y realizar pruebas |
-| **Pruebas** | Ejecución de casos de prueba (CRUD de servicios/clientes/estilistas, citas válidas, choque de horarios, fuera de horario, asignación estilista-servicio, RUT inválido y error controlado sin MySQL). | Jonathan Garrido y Camila Echeverría | En curso | Completar capturas de los casos de prueba para el informe |
-| **Cierre** | `README.md`, History Board actualizado, redacción de informe final y ensayo de presentación de 10 minutos. | Jonathan Garrido y Camila Echeverría | En curso | Terminar informe y ensayar exposición con cronómetro |
+| **Pruebas** | Plan de pruebas funcionales documentado (`docs/PRUEBAS.md`) con 17 casos (CRUD, citas, choque de horarios, fuera de horario, asignación estilista-servicio, RUT inválido, stock y error sin MySQL). | Jonathan Garrido y Camila Echeverría | En curso | Adjuntar capturas de los casos pendientes al informe |
+| **Cierre** | `README.md`, History Board actualizado, borrador completo del informe final (`docs/INFORME.md`) y guion de exposición de 10 minutos. | Jonathan Garrido y Camila Echeverría | En curso | Pegar capturas en Word/PDF y ensayar presentación |
 
 ---
 
@@ -38,8 +38,8 @@
 | T-08 | Construcción | Crear CRUD de Clientes (con motivo al eliminar) y Estilistas (con horarios semanales) | Ambos | Hecho | Commit `28141d7` (`cliente-view.fxml`, `estilista-view.fxml`) |
 | T-09 | Construcción | Crear pantalla de Agenda de Citas y navegación por pestañas | Ambos | Hecho | Commit `203717a` (`cita-view.fxml`, `main-view.fxml`) |
 | T-10 | Cierre | Documentar configuración en `README.md` y actualizar History Board | Ambos | Hecho | `README.md`, `docs/HISTORY_BOARD.md` |
-| T-11 | Pruebas | Ejecutar plan de pruebas funcionales y guardar capturas | Ambos | En curso | Pendiente adjuntar capturas en `docs/` |
-| T-12 | Cierre | Redactar informe final y preparar presentación de 10 minutos | Ambos | Pendiente | Pendiente archivo de informe y diapositivas |
+| T-11 | Pruebas | Crear plan de pruebas funcionales y ejecutar casos principales | Ambos | En curso | `docs/PRUEBAS.md` (falta pegar capturas finales) |
+| T-12 | Cierre | Redactar informe final completo y preparar presentación | Ambos | En curso | `docs/INFORME.md` (falta exportar a Word/PDF y ensayar video/exposición) |
 
 ---
 

@@ -1,0 +1,216 @@
+# Informe Final — Sistema de Agenda y Gestión de Peluquería
+
+**Asignatura:** DSY1102 · Desarrollo Orientado a Objetos  
+**Evaluación:** Examen Final Transversal  
+**Integrantes:**
+- Jonathan Garrido
+- Camila Echeverría
+
+**Tecnologías:** Java 21, Maven, JavaFX (FXML), JDBC y MySQL 8
+
+---
+
+## 1. Caso de uso, problema y actores
+
+### 1.1 Problema
+En una peluquería pequeña que gestiona sus horas por cuaderno o mensajería, es frecuente que se produzcan choques de horarios para un mismo estilista, errores al calcular la duración total cuando un cliente pide más de un servicio (por ejemplo, corte más tintura), confusiones sobre qué estilista realiza cada servicio y pérdida de trazabilidad sobre el stock de productos vendidos durante una atención.
+
+### 1.2 Objetivo del sistema
+Desarrollar una aplicación de escritorio en JavaFX conectada a MySQL que permita administrar el catálogo de servicios, los clientes, los estilistas con su disponibilidad semanal y la agenda de citas, validando automáticamente horarios, asignaciones de servicios, precios y stock mediante transacciones.
+
+### 1.3 Actores
+- **Recepcionista / Administrador (actor principal):** opera la aplicación para registrar clientes, administrar servicios y estilistas, agendar citas, cambiar sus estados (confirmada, atendida, cancelada o no asistió) y consultar la agenda diaria o próxima.
+- **Estilista (actor secundario):** tiene una especialidad, servicios asignados y un horario semanal que define en qué días y bloques puede recibir citas.
+- **Cliente (actor indirecto):** solicita atenciones, se registra con sus datos de contacto validados (RUT chileno, teléfono y correo) y asiste a las citas agendadas.
+
+---
+
+## 2. Requisitos funcionales
+
+1. **Gestión de servicios (CRUD):** crear, listar, buscar, editar y eliminar servicios del catálogo (nombre, categoría, precio en CLP, duración en múltiplos de 15 minutos, estado activo y estilistas asignados).
+2. **Gestión de clientes (CRUD):** crear, listar, buscar por nombre o RUT, editar y eliminar clientes con validación de dígito verificador de RUT chileno, formato de correo y teléfono, solicitando motivo al eliminar.
+3. **Gestión de estilistas y horarios (CRUD):** crear, listar, buscar, editar y eliminar estilistas, configurando su especialidad, los servicios específicos que realiza y su disponibilidad semanal (días y horas de inicio/término, mostrando las fechas de la semana seleccionada).
+4. **Agendamiento y gestión de citas:**
+   - Seleccionar cliente, estilista, fecha y hora en bloques de 15 minutos.
+   - Agregar uno o más servicios (cargando automáticamente su precio y duración por defecto) y productos opcionales.
+   - Validar anticipación mínima de 1 hora, disponibilidad del estilista ese día y rango horario, servicios asignados al estilista y ausencia de choques con otras citas.
+   - Filtrar la agenda por fecha o ver próximas citas.
+   - Cambiar estado de la cita (`Confirmada`, `Atendida` descontando stock, `Cancelada` o `No asistió` según motivo) y eliminar citas.
+5. **Manejo controlado de errores:** mostrar mensajes claros al usuario ante datos inválidos, registros duplicados, falta de stock o caída del servidor MySQL, sin cerrar la aplicación.
+
+---
+
+## 3. Modelo de dominio (Programación Orientada a Objetos)
+
+Todas las entidades tienen sus atributos encapsulados (`private`) y validan sus reglas en constructores y setters mediante `Validaciones` (`IllegalArgumentException`):
+
+- **Herencia y clase abstracta:** `Persona` (abstracta) concentra `id`, `rut`, `nombre`, `apellido`, `telefono`, `correo` y el método abstracto `getRol()`. De ella heredan `Cliente` (agrega `observaciones` y `fechaRegistro`) y `Estilista` (agrega `especialidad` y `activo`).
+- **Interfaz:** `Cobrable` define `getId()`, `getNombre()` y `getPrecio()`. La implementan `Servicio` y `Producto`, permitiendo tratar ambos conceptos de forma uniforme en el detalle de una cita.
+- **Polimorfismo:** `ItemCita` (abstracta) representa una línea de una cita y declara `getSubtotal()` y `getDuracionMin()`. `CitaServicio` devuelve el precio aplicado y la duración del servicio; `CitaProducto` devuelve `precioAplicado * cantidad` y duración `0` minutos (los productos no consumen tiempo de agenda).
+- **Enums con comportamiento:** `CategoriaServicio`, `Especialidad` (con método `puedeAtender(CategoriaServicio)`) y `EstadoCita` (con `ocupaAgenda()`, donde `CANCELADA` y `NO_ASISTIO` liberan el horario).
+- **Records:** `HorarioEstilista` (con `cubre(desde, hasta)`) y `CitaResumen` (proyección para la tabla de agenda).
+- **Excepciones personalizadas:** `PersistenciaException`, `HorarioNoDisponibleException` y `StockInsuficienteException`.
+
+---
+
+## 4. Modelo de datos y selección del motor relacional
+
+### 4.1 Por qué se eligió MySQL 8
+Se seleccionó **MySQL 8 (motor InnoDB y juego de caracteres `utf8mb4`)** por las siguientes razones:
+- Es un motor relacional estándar compatible con **JDBC** (`mysql-connector-j`) y ampliamente soportado en Windows e IntelliJ IDEA.
+- A partir de MySQL 8.0.16 aplica restricciones **`CHECK`** (precios mayores a 0, duraciones múltiplos de 15 minutos, `hora_fin > hora_inicio`, estados válidos), reforzando las reglas de negocio directamente en la base de datos.
+- Soporta **transacciones ACID** (`setAutoCommit(false)`, `commit`, `rollback` y bloqueo de filas con `FOR UPDATE`), indispensables para evitar citas a medias y para descontar stock de forma segura al marcar una cita como atendida.
+- Cumple el requisito del examen al descartar SQLite.
+
+### 4.2 Diagrama entidad-relación (10 tablas)
+
+```mermaid
+erDiagram
+    CLIENTE ||--o{ CITA : solicita
+    ESTILISTA ||--o{ CITA : atiende
+    ESTILISTA ||--o{ HORARIO_ESTILISTA : tiene
+    ESTILISTA ||--o{ ESTILISTA_SERVICIO : realiza
+    SERVICIO ||--o{ ESTILISTA_SERVICIO : asignado_a
+    CITA ||--o{ CITA_SERVICIO : incluye
+    SERVICIO ||--o{ CITA_SERVICIO : detallado_en
+    CITA ||--o{ CITA_PRODUCTO : vende
+    PRODUCTO ||--o{ CITA_PRODUCTO : detallado_en
+    CITA ||--o{ NOTIFICACION : genera
+
+    CLIENTE {
+        int id_cliente PK
+        varchar rut UK
+        varchar nombre
+        varchar apellido
+        varchar telefono
+        varchar correo
+        varchar observaciones
+        date fecha_registro
+    }
+    ESTILISTA {
+        int id_estilista PK
+        varchar rut UK
+        varchar nombre
+        varchar apellido
+        varchar telefono
+        varchar correo
+        varchar especialidad
+        boolean activo
+    }
+    HORARIO_ESTILISTA {
+        int id_horario PK
+        int id_estilista FK
+        tinyint dia_semana
+        time hora_inicio
+        time hora_fin
+    }
+    SERVICIO {
+        int id_servicio PK
+        varchar nombre UK
+        varchar categoria
+        int precio
+        int duracion_min
+        boolean activo
+    }
+    ESTILISTA_SERVICIO {
+        int id_estilista PK,FK
+        int id_servicio PK,FK
+    }
+    PRODUCTO {
+        int id_producto PK
+        varchar nombre UK
+        varchar marca
+        int precio
+        int stock
+    }
+    CITA {
+        int id_cita PK
+        int id_cliente FK
+        int id_estilista FK
+        datetime fecha_hora_inicio
+        datetime fecha_hora_fin
+        varchar estado
+        int total
+        datetime creada_en
+    }
+    CITA_SERVICIO {
+        int id_cita PK,FK
+        int id_servicio PK,FK
+        int precio_aplicado
+        int duracion_aplicada
+    }
+    CITA_PRODUCTO {
+        int id_cita PK,FK
+        int id_producto PK,FK
+        int cantidad
+        int precio_aplicado
+    }
+    NOTIFICACION {
+        int id_notificacion PK
+        int id_cita FK
+        varchar tipo
+        datetime fecha_programada
+        datetime fecha_envio
+        varchar estado
+        varchar error
+    }
+```
+
+Los scripts SQL se encuentran en `scripts/mySQL_peluqueria.sql` (script completo ejecutable en un paso) y separados en `01_schema.sql`, `02_datos_prueba.sql` y `03_estilista_servicio.sql`.
+
+---
+
+## 5. Arquitectura por capas
+
+```mermaid
+flowchart LR
+    V["Vistas FXML\n(view/)"] --> C["Controladores\n(controller/)"]
+    C --> S["Servicios de negocio\n(service/)"]
+    C --> D["Interfaces DAO\n(dao/)"]
+    S --> D
+    D --> M["Implementaciones MySQL\n(...DaoMySql)"]
+    M --> DB["DatabaseConnection\n(database/)"]
+    DB --> SQL[("MySQL 8\npeluqueria_db")]
+```
+
+- **Vista (`resources/cl/duoc/peluqueria/view/`):** archivos FXML (`main-view.fxml`, `cita-view.fxml`, `cliente-view.fxml`, `servicio-view.fxml`, `estilista-view.fxml`) sin lógica de negocio ni SQL.
+- **Controladores (`controller/`):** reciben eventos de la interfaz, validan entradas y actualizan las tablas tras cada operación. `MainController` sincroniza la recarga automática al cambiar entre pestañas.
+- **Capa de servicio (`service/CitaService.java`):** concentra las reglas de agendamiento (bloques de 15 minutos, anticipación mínima de 1 hora y verificación del horario laboral del estilista).
+- **Capa DAO (`dao/`):** define interfaces (`CrudDAO`, `ServicioDAO`, `ClienteDAO`, `EstilistaDAO`, `ProductoDAO`, `HorarioDAO`, `CitaDAO`) e implementaciones MySQL que heredan de `BaseDao`. Todas las consultas usan **`PreparedStatement`** con parámetros `?` y **`try-with-resources`** para cerrar conexiones y resultados automáticamente.
+- **Conexión (`database/DatabaseConnection.java`):** centraliza la lectura de `config.properties` y entrega conexiones JDBC.
+
+---
+
+## 6. Decisiones relevantes de diseño
+
+1. **Precio y duración aplicados en la cita:** en `cita_servicio` y `cita_producto` se guardan `precio_aplicado` y `duracion_aplicada` del momento en que se agendó la cita, de modo que futuras modificaciones de tarifas no alteren el historial contable de citas pasadas.
+2. **Transacciones con `commit` y `rollback`:**
+   - Al agendar una cita (`CitaDaoMySql.insertar`), la verificación de solapamiento y las inserciones en `cita`, `cita_servicio` y `cita_producto` ocurren en una sola transacción.
+   - Al marcar una cita como `ATENDIDA` (`CitaDaoMySql.cambiarEstado`), se bloquea la fila con `FOR UPDATE` y se descuenta el stock solo si `stock >= cantidad`; si algún producto no tiene stock suficiente, se ejecuta `rollback`.
+3. **Configuración segura sin contraseñas en Git:** las credenciales se leen desde `src/main/resources/config.properties` (excluido en `.gitignore`), mientras que en el repositorio solo se versiona la plantilla `config.example.properties` y la guía en `README.md`.
+4. **Asignación flexible estilista–servicio (`estilista_servicio`):** durante las pruebas se detectó que limitar a cada estilista a una sola categoría impedía asignar servicios nuevos (como *manicure* o servicios adicionales de *barbería*) a estilistas específicos; se incorporó la tabla `estilista_servicio` editable desde `Catálogo de servicios` y `Estilistas`.
+5. **Disponibilidad semanal con fechas del mes y motivos de baja:** se agregó la edición de horarios semanales por estilista mostrando las fechas exactas de cada semana y un selector de motivo (*Por cancelación de hora*, *No confirmó hora*, *No se presentó*) al cancelar citas o eliminar clientes.
+
+---
+
+## 7. Pruebas realizadas
+
+El detalle completo de los 17 casos de prueba funcionales (CRUD, validaciones de RUT/correo/precio/duración, citas válidas, choque de horarios, fuera de horario, asignación de servicios, stock y manejo de error sin MySQL) está documentado en **`docs/PRUEBAS.md`**.
+
+> *[Espacio para insertar las capturas de pantalla de la aplicación funcionando y de las pruebas ejecutadas al exportar este informe a Word o PDF].*
+
+---
+
+## 8. Contribución de cada integrante
+
+La trazabilidad completa de tareas, evidencias y commits se encuentra en **`docs/HISTORY_BOARD.md`** y en el repositorio Git:
+
+- **Jonathan Garrido:** configuración del proyecto Maven/JavaFX (`pom.xml`, `module-info.java`), diseño e implementación de los scripts SQL en MySQL (`01_schema.sql`, `02_datos_prueba.sql`, `03_estilista_servicio.sql`, `mySQL_peluqueria.sql`), `DatabaseConnection`, capa DAO (`BaseDao` y clases `*DaoMySql`), transacciones de citas/horarios, `CitaService`, `README.md` y publicación del repositorio GitHub.
+- **Camila Echeverría:** diseño del modelo de dominio (herencia `Persona`, interfaz `Cobrable`, polimorfismo `ItemCita` y enums), validaciones (`Validaciones`, `Entradas`, `Mensajes`) y excepciones personalizadas, diseño de vistas FXML (`servicio-view.fxml`, `cliente-view.fxml`, `estilista-view.fxml`) y sus controladores, revisión funcional y elaboración conjunta del History Board, pruebas e informe.
+- **Trabajo conjunto:** levantamiento del caso de uso, definición de reglas de negocio, integración de `Agenda y citas` con recarga automática, resolución de incidencias y preparación de pruebas e informe.
+
+---
+
+## 9. Conclusiones
+
+El desarrollo permitió integrar de manera práctica los contenidos de DSY1102: modelado orientado a objetos con herencia, interfaces y polimorfismo; interfaz gráfica JavaFX con FXML y controladores separados; y persistencia relacional en MySQL mediante JDBC, `PreparedStatement`, patrón DAO y transacciones. El uso de Git y del History Board facilitó ordenar los avances, registrar dificultades reales y verificar la trazabilidad del trabajo en equipo.
