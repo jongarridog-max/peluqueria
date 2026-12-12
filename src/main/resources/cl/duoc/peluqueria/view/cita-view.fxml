@@ -7,8 +7,8 @@
       fx:controller="cl.duoc.peluqueria.controller.CitaController" spacing="16">
     <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
 
-    <VBox spacing="8" prefWidth="420" minWidth="400">
-        <Label text="Agendar nueva cita" style="-fx-font-weight: bold;"/>
+    <VBox styleClass="card" spacing="8" prefWidth="430" minWidth="410">
+        <Label text="Agendar nueva cita" styleClass="section-title"/>
 
         <GridPane hgap="10" vgap="7">
             <columnConstraints>
@@ -66,9 +66,9 @@
         <Label fx:id="lblMensaje" wrapText="true" maxWidth="Infinity"/>
     </VBox>
 
-    <VBox spacing="8" HBox.hgrow="ALWAYS">
+    <VBox styleClass="card" spacing="10" HBox.hgrow="ALWAYS">
         <HBox spacing="8" alignment="CENTER_LEFT">
-            <Label text="Agenda de citas" style="-fx-font-weight: bold;"/>
+            <Label text="Agenda de citas" styleClass="section-title"/>
             <DatePicker fx:id="dpFiltroFecha" prefWidth="135"/>
             <Button text="Filtrar fecha" onAction="#onFiltrarFecha"/>
             <Button text="Ver próximas" onAction="#onVerProximas"/>
@@ -89,8 +89,8 @@
         <HBox spacing="8" alignment="CENTER_LEFT">
             <Button text="Confirmar" onAction="#onConfirmar"/>
             <Button text="Marcar atendida" onAction="#onMarcarAtendida"/>
-            <Button text="Cancelar cita" onAction="#onCancelarCita"/>
-            <Button text="Eliminar cita" onAction="#onEliminarCita"/>
+            <Button text="Cancelar cita" styleClass="btn-peligro" onAction="#onCancelarCita"/>
+            <Button text="Eliminar cita" styleClass="btn-peligro" onAction="#onEliminarCita"/>
         </HBox>
     </VBox>
 </HBox>

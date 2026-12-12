@@ -18,7 +18,8 @@ public final class Mensajes {
 
     private static void mostrar(Label etiqueta, String mensaje, String fondo, String borde, String texto) {
         etiqueta.setStyle("-fx-padding: 8 10 8 10; -fx-background-color: " + fondo
-                + "; -fx-border-color: " + borde + "; -fx-text-fill: " + texto + ";");
+                + "; -fx-border-color: " + borde + "; -fx-text-fill: " + texto
+                + "; -fx-background-radius: 6; -fx-border-radius: 6;");
         etiqueta.setText(mensaje);
     }
 

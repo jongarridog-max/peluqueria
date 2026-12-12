@@ -7,8 +7,8 @@
       fx:controller="cl.duoc.peluqueria.controller.EstilistaController" spacing="16">
     <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
 
-    <VBox spacing="8" prefWidth="445" minWidth="430">
-        <Label text="Datos del estilista" style="-fx-font-weight: bold;"/>
+    <VBox styleClass="card" spacing="8" prefWidth="455" minWidth="440">
+        <Label text="Datos del estilista" styleClass="section-title"/>
 
         <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS">
             <content>
@@ -65,13 +65,13 @@
         <HBox spacing="8">
             <Button fx:id="btnGuardar" text="Registrar" onAction="#onGuardar" defaultButton="true"/>
             <Button fx:id="btnCancelar" text="Cancelar" onAction="#onCancelar"/>
-            <Button text="Eliminar" onAction="#onEliminar"/>
+            <Button text="Eliminar" styleClass="btn-peligro" onAction="#onEliminar"/>
             <Button text="Actualizar" onAction="#onActualizar"/>
         </HBox>
         <Label fx:id="lblMensaje" wrapText="true" maxWidth="Infinity"/>
     </VBox>
 
-    <VBox spacing="8" HBox.hgrow="ALWAYS">
+    <VBox styleClass="card" spacing="10" HBox.hgrow="ALWAYS">
         <HBox spacing="8" alignment="CENTER_LEFT">
             <Label text="Buscar"/>
             <TextField fx:id="txtBuscar" promptText="Nombre o RUT del estilista" HBox.hgrow="ALWAYS"/>

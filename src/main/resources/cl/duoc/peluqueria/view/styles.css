@@ -1,0 +1,258 @@
+/* Tema Salón & Barbería — Paleta sobria: Espresso (#2C2523), Crema (#FAF7F5), Arena (#EFE8E2) y Bronce (#9E6B52) */
+
+.root {
+    -fx-font-family: "Segoe UI", "Inter", system-ui, sans-serif;
+    -fx-font-size: 13px;
+    -fx-background-color: #FAF7F5;
+    -fx-text-fill: #2C2523;
+}
+
+/* Barra superior */
+.header-bar {
+    -fx-background-color: #2C2523;
+    -fx-padding: 14 20 14 20;
+    -fx-border-color: transparent transparent #C89B6E transparent;
+    -fx-border-width: 0 0 3 0;
+}
+
+.header-title {
+    -fx-text-fill: #FAF7F5;
+    -fx-font-size: 19px;
+    -fx-font-weight: bold;
+}
+
+.header-subtitle {
+    -fx-text-fill: #D8C3B0;
+    -fx-font-size: 12px;
+}
+
+/* Pestañas */
+.tab-pane > .tab-header-area > .tab-header-background {
+    -fx-background-color: #EFE8E2;
+    -fx-border-color: transparent transparent #DDD2C8 transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.tab-pane > .tab-header-area {
+    -fx-padding: 6 12 0 12;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6 6 0 0;
+    -fx-padding: 7 16 7 16;
+    -fx-cursor: hand;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:hover {
+    -fx-background-color: #E6DDD6;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:selected {
+    -fx-background-color: #FAF7F5;
+    -fx-border-color: #9E6B52 #DDD2C8 transparent #DDD2C8;
+    -fx-border-width: 2.5 1 0 1;
+    -fx-border-radius: 6 6 0 0;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab .tab-label {
+    -fx-text-fill: #5C4F4A;
+    -fx-font-weight: normal;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:selected .tab-label {
+    -fx-text-fill: #2C2523;
+    -fx-font-weight: bold;
+}
+
+/* Paneles tipo tarjeta */
+.card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 8;
+    -fx-border-color: #E5DCD4;
+    -fx-border-radius: 8;
+    -fx-border-width: 1;
+    -fx-padding: 14;
+}
+
+.section-title {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2C2523;
+}
+
+/* Campos de entrada */
+.text-field, .text-area, .combo-box, .date-picker > .text-field {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #D6C9BF;
+    -fx-border-radius: 5;
+    -fx-background-radius: 5;
+    -fx-text-fill: #2C2523;
+}
+
+.text-field:focused, .text-area:focused, .combo-box:focused, .date-picker:focused > .text-field {
+    -fx-border-color: #9E6B52;
+    -fx-border-width: 1.5;
+}
+
+.text-area .content {
+    -fx-background-color: #FFFFFF;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #D6C9BF;
+}
+
+.combo-box-popup .list-view .list-cell:filled:hover {
+    -fx-background-color: #F4ECE6;
+    -fx-text-fill: #2C2523;
+}
+
+.combo-box-popup .list-view .list-cell:filled:selected {
+    -fx-background-color: #9E6B52;
+    -fx-text-fill: #FFFFFF;
+}
+
+/* Botones */
+.button {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #3A302C;
+    -fx-border-color: #D2C4B8;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 6 13 6 13;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -fx-background-color: #F2EAE4;
+    -fx-border-color: #BFAEA0;
+}
+
+.button:pressed {
+    -fx-background-color: #E5D9CF;
+}
+
+.button:default {
+    -fx-background-color: #9E6B52;
+    -fx-text-fill: #FFFFFF;
+    -fx-border-color: #8A5B44;
+    -fx-font-weight: bold;
+}
+
+.button:default:hover {
+    -fx-background-color: #85553E;
+}
+
+.button:default:pressed {
+    -fx-background-color: #6F4531;
+}
+
+.button.btn-peligro {
+    -fx-background-color: #FDF2F2;
+    -fx-text-fill: #9B2C2C;
+    -fx-border-color: #E5B8B8;
+}
+
+.button.btn-peligro:hover {
+    -fx-background-color: #FBE4E4;
+    -fx-border-color: #D99B9B;
+}
+
+/* CheckBox */
+.check-box .box {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #C7B8AC;
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+}
+
+.check-box:selected .box {
+    -fx-background-color: #9E6B52;
+    -fx-border-color: #9E6B52;
+}
+
+.check-box:selected .mark {
+    -fx-background-color: #FFFFFF;
+}
+
+/* Tablas */
+.table-view {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E2D8CF;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-table-cell-border-color: #EFE8E2;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: #EFE8E2;
+    -fx-background-radius: 6 6 0 0;
+}
+
+.table-view .column-header, .table-view .filler {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent #E2D8CF #D8CBBF transparent;
+    -fx-border-width: 0 1 1 0;
+    -fx-size: 34px;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #3A302C;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 0 6 0 6;
+}
+
+.table-row-cell {
+    -fx-background-color: #FFFFFF;
+    -fx-cell-size: 30px;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: #FCF9F7;
+}
+
+.table-row-cell:filled:hover {
+    -fx-background-color: #F4ECE6;
+}
+
+.table-row-cell:filled:selected {
+    -fx-background-color: #EAD8CC;
+}
+
+.table-row-cell:filled:selected .table-cell {
+    -fx-text-fill: #2C2523;
+    -fx-font-weight: bold;
+}
+
+/* ListView y ScrollPane */
+.list-view {
+    -fx-background-color: #FCF9F7;
+    -fx-border-color: #E2D8CF;
+    -fx-border-radius: 5;
+    -fx-background-radius: 5;
+}
+
+.list-cell:filled:selected {
+    -fx-background-color: #EAD8CC;
+    -fx-text-fill: #2C2523;
+}
+
+.scroll-pane {
+    -fx-background-color: #FCF9F7;
+    -fx-border-color: #E5DCD4;
+    -fx-border-radius: 5;
+    -fx-background-radius: 5;
+}
+
+.scroll-pane > .viewport {
+    -fx-background-color: #FCF9F7;
+}
+
+.separator *.line {
+    -fx-border-color: #E6DDD6;
+}
