@@ -1,32 +1,46 @@
 package cl.duoc.peluqueria.service;
 
 import cl.duoc.peluqueria.dao.CitaDAO;
+import cl.duoc.peluqueria.dao.FeriadoDAO;
+import cl.duoc.peluqueria.dao.FeriadoDaoMySql;
 import cl.duoc.peluqueria.dao.HorarioDAO;
 import cl.duoc.peluqueria.exception.HorarioNoDisponibleException;
 import cl.duoc.peluqueria.exception.PersistenciaException;
 import cl.duoc.peluqueria.model.Cita;
+import cl.duoc.peluqueria.model.FeriadoBloqueado;
 import cl.duoc.peluqueria.model.HorarioEstilista;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 public class CitaService {
 
     private static final int MINUTOS_ANTICIPACION = 60;
+    private static final DateTimeFormatter FMT_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final CitaDAO citaDao;
     private final HorarioDAO horarioDao;
+    private final FeriadoDAO feriadoDao;
 
     public CitaService(CitaDAO citaDao, HorarioDAO horarioDao) {
+        this(citaDao, horarioDao, new FeriadoDaoMySql());
+    }
+
+    public CitaService(CitaDAO citaDao, HorarioDAO horarioDao, FeriadoDAO feriadoDao) {
         this.citaDao = citaDao;
         this.horarioDao = horarioDao;
+        this.feriadoDao = feriadoDao;
     }
 
     /**
@@ -60,10 +74,17 @@ public class CitaService {
         LocalDate hoy = LocalDate.now();
         LocalDate hasta = hoy.plusDays(Math.max(1, diasAdelante) - 1L);
         List<LocalDateTime[]> ocupados = citaDao.listarBloquesOcupados(idEstilista, hoy, hasta, idCitaExcluir);
+        Set<LocalDate> feriados = new HashSet<>();
+        for (FeriadoBloqueado f : feriadoDao.listar()) {
+            feriados.add(f.fecha());
+        }
         LocalDateTime minimoPermitido = LocalDateTime.now().plusMinutes(MINUTOS_ANTICIPACION);
 
         Map<LocalDate, List<LocalTime>> disponibles = new LinkedHashMap<>();
         for (LocalDate fecha = hoy; !fecha.isAfter(hasta); fecha = fecha.plusDays(1)) {
+            if (feriados.contains(fecha)) {
+                continue;  // día bloqueado por feriado irrenunciable
+            }
             HorarioEstilista jornada = porDia.get(fecha.getDayOfWeek());
             if (jornada == null) {
                 continue;
@@ -107,6 +128,12 @@ public class CitaService {
         }
         if (inicio.isBefore(LocalDateTime.now().plusMinutes(MINUTOS_ANTICIPACION))) {
             throw new IllegalArgumentException("La cita debe agendarse con al menos 1 hora de anticipación.");
+        }
+
+        Optional<FeriadoBloqueado> feriado = feriadoDao.buscarPorFecha(inicio.toLocalDate());
+        if (feriado.isPresent()) {
+            throw new HorarioNoDisponibleException("El día " + FMT_FECHA.format(inicio.toLocalDate())
+                    + " está bloqueado (" + feriado.get().motivo() + "). No se pueden agendar citas.");
         }
 
         String nombre = cita.getEstilista().getNombreCompleto();

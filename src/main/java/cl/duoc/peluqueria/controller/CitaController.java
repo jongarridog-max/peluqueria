@@ -6,6 +6,8 @@ import cl.duoc.peluqueria.dao.ClienteDAO;
 import cl.duoc.peluqueria.dao.ClienteDaoMySql;
 import cl.duoc.peluqueria.dao.EstilistaDAO;
 import cl.duoc.peluqueria.dao.EstilistaDaoMySql;
+import cl.duoc.peluqueria.dao.FeriadoDAO;
+import cl.duoc.peluqueria.dao.FeriadoDaoMySql;
 import cl.duoc.peluqueria.dao.HorarioDAO;
 import cl.duoc.peluqueria.dao.HorarioDaoMySql;
 import cl.duoc.peluqueria.dao.ProductoDAO;
@@ -22,6 +24,7 @@ import cl.duoc.peluqueria.model.CitaServicio;
 import cl.duoc.peluqueria.model.Cliente;
 import cl.duoc.peluqueria.model.EstadoCita;
 import cl.duoc.peluqueria.model.Estilista;
+import cl.duoc.peluqueria.model.FeriadoBloqueado;
 import cl.duoc.peluqueria.model.HorarioEstilista;
 import cl.duoc.peluqueria.model.ItemCita;
 import cl.duoc.peluqueria.model.Producto;
@@ -71,8 +74,9 @@ public class CitaController {
     private final ServicioDAO servicioDao = new ServicioDaoMySql();
     private final ProductoDAO productoDao = new ProductoDaoMySql();
     private final HorarioDAO horarioDao = new HorarioDaoMySql();
+    private final FeriadoDAO feriadoDao = new FeriadoDaoMySql();
     private final CitaDAO citaDao = new CitaDaoMySql();
-    private final CitaService citaService = new CitaService(citaDao, horarioDao);
+    private final CitaService citaService = new CitaService(citaDao, horarioDao, feriadoDao);
 
     private final ObservableList<Servicio> todosServicios = FXCollections.observableArrayList();
     private final ObservableList<ItemCita> itemsCita = FXCollections.observableArrayList();
@@ -716,6 +720,13 @@ public class CitaController {
             return;
         }
         try {
+            Optional<FeriadoBloqueado> feriado = feriadoDao.buscarPorFecha(fecha);
+            if (feriado.isPresent()) {
+                lblHorarioEstilista.setStyle("-fx-text-fill: #b71c1c; -fx-font-weight: bold; -fx-font-size: 11px;");
+                lblHorarioEstilista.setText("DÍA BLOQUEADO (" + feriado.get().motivo() + "): no se atiende ese día.");
+                return;
+            }
+            lblHorarioEstilista.setStyle("-fx-text-fill: #555555; -fx-font-size: 11px;");
             List<HorarioEstilista> todos = horarioDao.listarPorEstilista(e.getId());
             String diasDisp = todos.isEmpty()
                     ? "sin días configurados"

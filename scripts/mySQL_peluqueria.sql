@@ -149,6 +149,12 @@ CREATE TABLE estilista_servicio (
     CONSTRAINT fk_es_servicio  FOREIGN KEY (id_servicio)  REFERENCES servicio (id_servicio)   ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TABLE feriado_bloqueado (
+    fecha  DATE         NOT NULL,
+    motivo VARCHAR(120) NOT NULL,
+    CONSTRAINT pk_feriado_bloqueado PRIMARY KEY (fecha)
+) ENGINE=InnoDB;
+
 -- ============================================================================
 -- 3. DATOS DE PRUEBA (Fase 2 - 02_datos_prueba.sql)
 -- ============================================================================

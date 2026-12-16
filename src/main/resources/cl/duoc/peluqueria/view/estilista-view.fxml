@@ -45,13 +45,19 @@
                     </HBox>
                     <HBox spacing="6" alignment="CENTER_LEFT">
                         <Label text="Ver semana del:"/>
-                        <Button text="&lt;" onAction="#onSemanaAnterior"/>
+                        <Button text="&lt;" minWidth="-Infinity" onAction="#onSemanaAnterior"/>
                         <DatePicker fx:id="dpSemana" prefWidth="125"/>
-                        <Button text="&gt;" onAction="#onSemanaSiguiente"/>
+                        <Button text="&gt;" minWidth="-Infinity" onAction="#onSemanaSiguiente"/>
                         <Label fx:id="lblRangoSemana" style="-fx-text-fill: #0d47a1; -fx-font-size: 11px;"/>
                     </HBox>
                     <VBox fx:id="boxHorarios" spacing="4"/>
-                    <Label text="Nota: los horarios aplican por día de la semana (puedes navegar para ver las fechas del mes)."
+                    <HBox spacing="8" alignment="CENTER_LEFT">
+                        <Button text="Bloquear día feriado" minWidth="-Infinity" styleClass="btn-peligro"
+                                onAction="#onGestionarFeriados"/>
+                        <Label fx:id="lblFeriadosResumen" wrapText="true" HBox.hgrow="ALWAYS"
+                               style="-fx-text-fill: #b71c1c; -fx-font-size: 11px;"/>
+                    </HBox>
+                    <Label text="Nota: los horarios aplican por día de la semana; los feriados irrenunciables bloquean todo el día para todos los estilistas."
                            wrapText="true" style="-fx-text-fill: #555555; -fx-font-size: 10.5px;"/>
 
                     <Separator/>

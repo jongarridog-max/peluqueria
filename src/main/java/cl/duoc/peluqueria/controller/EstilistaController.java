@@ -2,6 +2,8 @@ package cl.duoc.peluqueria.controller;
 
 import cl.duoc.peluqueria.dao.EstilistaDAO;
 import cl.duoc.peluqueria.dao.EstilistaDaoMySql;
+import cl.duoc.peluqueria.dao.FeriadoDAO;
+import cl.duoc.peluqueria.dao.FeriadoDaoMySql;
 import cl.duoc.peluqueria.dao.HorarioDAO;
 import cl.duoc.peluqueria.dao.HorarioDaoMySql;
 import cl.duoc.peluqueria.dao.ServicioDAO;
@@ -9,6 +11,7 @@ import cl.duoc.peluqueria.dao.ServicioDaoMySql;
 import cl.duoc.peluqueria.exception.PersistenciaException;
 import cl.duoc.peluqueria.model.Especialidad;
 import cl.duoc.peluqueria.model.Estilista;
+import cl.duoc.peluqueria.model.FeriadoBloqueado;
 import cl.duoc.peluqueria.model.HorarioEstilista;
 import cl.duoc.peluqueria.model.Servicio;
 import cl.duoc.peluqueria.util.Mensajes;
@@ -18,9 +21,12 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.time.DayOfWeek;
@@ -46,9 +52,11 @@ public class EstilistaController {
     private final EstilistaDAO dao = new EstilistaDaoMySql();
     private final ServicioDAO servicioDao = new ServicioDaoMySql();
     private final HorarioDAO horarioDao = new HorarioDaoMySql();
+    private final FeriadoDAO feriadoDao = new FeriadoDaoMySql();
     private final ObservableList<Estilista> datos = FXCollections.observableArrayList();
     private final Map<Integer, CheckBox> checksServicios = new HashMap<>();
     private final Map<DayOfWeek, FilaHorario> filasHorario = new EnumMap<>(DayOfWeek.class);
+    private final Map<LocalDate, FeriadoBloqueado> feriadosPorFecha = new HashMap<>();
     private Map<Integer, String> resumenServicios = Map.of();
     private List<Servicio> serviciosActivos = List.of();
     private Estilista enEdicion;
@@ -62,6 +70,7 @@ public class EstilistaController {
     @FXML private CheckBox chkActivo;
     @FXML private DatePicker dpSemana;
     @FXML private Label lblRangoSemana;
+    @FXML private Label lblFeriadosResumen;
     @FXML private VBox boxHorarios;
     @FXML private VBox boxServicios;
     @FXML private Button btnGuardar;
@@ -119,6 +128,7 @@ public class EstilistaController {
         construirFilasHorario();
         dpSemana.setValue(LocalDate.now());
         dpSemana.valueProperty().addListener((obs, ant, act) -> actualizarFechasSemana());
+        cargarFeriados();
         actualizarFechasSemana();
         cargarServicios();
         limpiarFormulario();
@@ -126,6 +136,8 @@ public class EstilistaController {
     }
 
     public void refrescar() {
+        cargarFeriados();
+        actualizarFechasSemana();
         cargarServicios();
         cargarTabla();
         if (enEdicion != null) {
@@ -150,6 +162,111 @@ public class EstilistaController {
     private void onSemanaSiguiente() {
         LocalDate base = dpSemana.getValue() != null ? dpSemana.getValue() : LocalDate.now();
         dpSemana.setValue(base.plusWeeks(1));
+    }
+
+    @FXML
+    private void onGestionarFeriados() {
+        Dialog<Void> dialogo = new Dialog<>();
+        dialogo.setTitle("Feriados irrenunciables — Bloqueo de día completo");
+        if (tabla.getScene() != null) {
+            dialogo.initOwner(tabla.getScene().getWindow());
+            dialogo.getDialogPane().getStylesheets().addAll(tabla.getScene().getStylesheets());
+        }
+        dialogo.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+
+        Label lblInfo = new Label("Al bloquear una fecha como feriado irrenunciable, el sistema impedirá agendar o modificar citas durante todo ese día para todos los estilistas.");
+        lblInfo.setWrapText(true);
+        lblInfo.setStyle("-fx-text-fill: #665B56; -fx-font-size: 12px;");
+
+        DatePicker dpFeriado = new DatePicker(dpSemana.getValue() != null ? dpSemana.getValue() : LocalDate.now());
+        dpFeriado.setPrefWidth(135);
+        TextField txtMotivo = new TextField("Feriado irrenunciable");
+        txtMotivo.setPromptText("Ej: Navidad (Feriado irrenunciable)");
+        HBox.setHgrow(txtMotivo, Priority.ALWAYS);
+        Button btnBloquear = new Button("Bloquear día");
+        btnBloquear.getStyleClass().add("btn-peligro");
+        btnBloquear.setMinWidth(Region.USE_PREF_SIZE);
+
+        HBox filaAgregar = new HBox(8, dpFeriado, txtMotivo, btnBloquear);
+        filaAgregar.setAlignment(Pos.CENTER_LEFT);
+
+        ObservableList<FeriadoBloqueado> listaFeriados = FXCollections.observableArrayList();
+        ListView<FeriadoBloqueado> lvFeriados = new ListView<>(listaFeriados);
+        lvFeriados.setPrefHeight(200);
+        lvFeriados.setPlaceholder(new Label("No hay días feriados bloqueados."));
+        lvFeriados.setCellFactory(lv -> new ListCell<>() {
+            @Override
+            protected void updateItem(FeriadoBloqueado item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                } else {
+                    setText(FMT_FECHA.format(item.fecha()) + "  —  " + item.motivo());
+                }
+            }
+        });
+
+        Label lblEstado = new Label();
+        lblEstado.setWrapText(true);
+        lblEstado.setMaxWidth(Double.MAX_VALUE);
+
+        Runnable recargarLista = () -> {
+            try {
+                listaFeriados.setAll(feriadoDao.listar());
+            } catch (PersistenciaException e) {
+                Mensajes.error(lblEstado, e.getMessage());
+            }
+        };
+        recargarLista.run();
+
+        btnBloquear.setOnAction(ev -> {
+            LocalDate fecha = dpFeriado.getValue();
+            if (fecha == null) {
+                Mensajes.error(lblEstado, "Selecciona la fecha que deseas bloquear.");
+                return;
+            }
+            try {
+                FeriadoBloqueado nuevo = new FeriadoBloqueado(fecha, txtMotivo.getText());
+                feriadoDao.guardar(nuevo);
+                recargarLista.run();
+                Mensajes.exito(lblEstado, "Día " + FMT_FECHA.format(fecha)
+                        + " bloqueado (" + nuevo.motivo() + "). No se podrán agendar citas ese día.");
+            } catch (PersistenciaException | IllegalArgumentException e) {
+                Mensajes.error(lblEstado, e.getMessage());
+            }
+        });
+
+        Button btnDesbloquear = new Button("Desbloquear día seleccionado");
+        btnDesbloquear.setOnAction(ev -> {
+            FeriadoBloqueado sel = lvFeriados.getSelectionModel().getSelectedItem();
+            if (sel == null) {
+                Mensajes.error(lblEstado, "Selecciona un feriado de la lista para desbloquear.");
+                return;
+            }
+            try {
+                feriadoDao.eliminar(sel.fecha());
+                recargarLista.run();
+                Mensajes.exito(lblEstado, "Día " + FMT_FECHA.format(sel.fecha()) + " desbloqueado.");
+            } catch (PersistenciaException e) {
+                Mensajes.error(lblEstado, e.getMessage());
+            }
+        });
+
+        VBox contenido = new VBox(10,
+                lblInfo,
+                new Label("Agregar día bloqueado:"),
+                filaAgregar,
+                new Label("Días feriados bloqueados actualmente:"),
+                lvFeriados,
+                btnDesbloquear,
+                lblEstado);
+        contenido.setPadding(new Insets(12, 14, 8, 14));
+        contenido.setPrefWidth(480);
+        dialogo.getDialogPane().setContent(contenido);
+        dialogo.showAndWait();
+
+        cargarFeriados();
+        actualizarFechasSemana();
     }
 
     @FXML
@@ -231,8 +348,8 @@ public class EstilistaController {
         filasHorario.clear();
         for (DayOfWeek dia : DayOfWeek.values()) {
             CheckBox chk = new CheckBox(nombreDia(dia));
-            chk.setPrefWidth(135);
-            chk.setMinWidth(135);
+            chk.setPrefWidth(160);
+            chk.setMinWidth(160);
 
             ComboBox<LocalTime> cbIni = new ComboBox<>(horas);
             cbIni.setPrefWidth(80);
@@ -254,6 +371,30 @@ public class EstilistaController {
         }
     }
 
+    private void cargarFeriados() {
+        feriadosPorFecha.clear();
+        try {
+            List<FeriadoBloqueado> lista = feriadoDao.listar();
+            for (FeriadoBloqueado f : lista) {
+                feriadosPorFecha.put(f.fecha(), f);
+            }
+            if (lblFeriadosResumen != null) {
+                if (lista.isEmpty()) {
+                    lblFeriadosResumen.setText("Sin feriados bloqueados.");
+                    lblFeriadosResumen.setStyle("-fx-text-fill: #665B56; -fx-font-size: 11px;");
+                } else {
+                    lblFeriadosResumen.setText(lista.size() + (lista.size() == 1
+                            ? " feriado bloqueado" : " feriados bloqueados"));
+                    lblFeriadosResumen.setStyle("-fx-text-fill: #b71c1c; -fx-font-weight: bold; -fx-font-size: 11px;");
+                }
+            }
+        } catch (PersistenciaException e) {
+            if (lblFeriadosResumen != null) {
+                lblFeriadosResumen.setText("");
+            }
+        }
+    }
+
     private void actualizarFechasSemana() {
         LocalDate ref = dpSemana.getValue() != null ? dpSemana.getValue() : LocalDate.now();
         LocalDate lunes = ref.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
@@ -263,7 +404,14 @@ public class EstilistaController {
             FilaHorario f = filasHorario.get(dia);
             if (f != null) {
                 LocalDate fechaDia = lunes.plusDays(dia.getValue() - 1L);
-                f.activo().setText(nombreDia(dia) + " " + FMT_DIA_MES.format(fechaDia));
+                FeriadoBloqueado feriado = feriadosPorFecha.get(fechaDia);
+                if (feriado != null) {
+                    f.activo().setText(nombreDia(dia) + " " + FMT_DIA_MES.format(fechaDia) + " (FERIADO)");
+                    f.activo().setStyle("-fx-text-fill: #b71c1c; -fx-font-weight: bold;");
+                } else {
+                    f.activo().setText(nombreDia(dia) + " " + FMT_DIA_MES.format(fechaDia));
+                    f.activo().setStyle("");
+                }
             }
         }
     }
