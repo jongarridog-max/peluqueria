@@ -35,6 +35,8 @@
 | 15 | Citas | Cancelar una cita indicando motivo (*No confirmó hora*) | Cambia estado a `Cancelada` (`Cita #11 marcada como Cancelada (No confirmó hora).`) y libera el horario | Aprobado | [Ver captura](capturas/15_cancelar_cita_motivo.jpg) |
 | 16 | Citas / Stock | Marcar como **Atendida** una cita con servicio + producto (`Cita #12`, `$43.990`) | Cambia estado a `Atendida` en transacción y descuenta el stock del producto en MySQL | Aprobado | [Ver captura](capturas/16_cita_atendida_stock.png) |
 | 17 | Conexión | Operar con el servicio de MySQL apagado (y prueba de credenciales) | Muestra alerta roja controlada (*"no se pudo conectar con MySQL"*) y la aplicación **no se cierra** | Aprobado | [Ver captura](capturas/17_error_conexion_mysql_apagado.png) |
+| 18 | Citas | Reprogramar una cita existente (`Cita #15`) usando **Modificar cita** y la ventana de disponibilidad | Abre los días y horas libres del estilista, carga el nuevo horario y al presionar **Guardar cambios** actualiza la cita en transacción (`Cita #15 modificada...`) | Aprobado | [Ver captura](capturas/18_modificar_cita.jpg) |
+| 19 | Estilistas / Citas | Bloquear fechas como **Feriado irrenunciable** desde **Estilistas** (`Bloquear día feriado`) | Registra los feriados en MySQL (`feriado_bloqueado`), los marca en rojo en el calendario semanal (`(FERIADO)`) e impide agendar o reprogramar citas durante todo ese día | Aprobado | [Ver captura](capturas/19_feriado_bloqueado.jpg) |
 
 ---
 
@@ -90,3 +92,9 @@
 
 ### Prueba 17 — Manejo controlado con MySQL apagado (sin cierre inesperado)
 ![Error controlado MySQL apagado](capturas/17_error_conexion_mysql_apagado.png)
+
+### Prueba 18 — Modificar cita existente con ventana de disponibilidad del estilista
+![Modificar cita](capturas/18_modificar_cita.jpg)
+
+### Prueba 19 — Bloqueo de días feriados irrenunciables en Estilistas
+![Feriado irrenunciable bloqueado](capturas/19_feriado_bloqueado.jpg)

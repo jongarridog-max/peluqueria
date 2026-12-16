@@ -46,11 +46,12 @@ Desarrollar una aplicación de escritorio en JavaFX conectada a MySQL para **Pel
 
 1. **Gestión de servicios (CRUD):** crear, listar, buscar, editar y eliminar servicios del catálogo (nombre, categoría, precio en CLP, duración en múltiplos de 15 minutos, estado activo y estilistas asignados).
 2. **Gestión de clientes (CRUD):** crear, listar, buscar por nombre o RUT, editar y eliminar clientes con validación de dígito verificador de RUT chileno, formato de correo y teléfono, solicitando motivo al eliminar.
-3. **Gestión de estilistas y horarios (CRUD):** crear, listar, buscar, editar y eliminar estilistas, configurando su especialidad, los servicios específicos que realiza y su disponibilidad semanal (días y horas de inicio/término, mostrando las fechas de la semana seleccionada).
-4. **Agendamiento y gestión de citas:**
-   - Seleccionar cliente, estilista, fecha y hora en bloques de 15 minutos.
+3. **Gestión de estilistas, horarios y feriados irrenunciables (CRUD):** crear, listar, buscar, editar y eliminar estilistas, configurando su especialidad, los servicios específicos que realiza, su disponibilidad semanal (días y horas de inicio/término, mostrando las fechas de la semana seleccionada) y el bloqueo de días feriados irrenunciables para todo el salón.
+4. **Agendamiento, reprogramación y gestión de citas:**
+   - Seleccionar cliente, estilista, fecha y hora en bloques de 15 minutos, o abrir la ventana **Ver disponibilidad** para elegir directamente un día y bloque libre del estilista.
    - Agregar uno o más servicios (cargando automáticamente su precio y duración por defecto) y productos opcionales.
-   - Validar anticipación mínima de 1 hora, disponibilidad del estilista ese día y rango horario, servicios asignados al estilista y ausencia de choques con otras citas.
+   - Validar anticipación mínima de 1 hora, disponibilidad del estilista ese día y rango horario, bloqueo de feriados irrenunciables, servicios asignados al estilista y ausencia de choques con otras citas.
+   - **Modificar / reprogramar citas** pendientes o confirmadas abriendo automáticamente la ventana de días y horas disponibles del estilista y guardando los cambios en transacción.
    - Filtrar la agenda por fecha o ver próximas citas.
    - Cambiar estado de la cita (`Confirmada`, `Atendida` descontando stock, `Cancelada` o `No asistió` según motivo) y eliminar citas.
 5. **Manejo controlado de errores:** mostrar mensajes claros al usuario ante datos inválidos, registros duplicados, falta de stock o caída del servidor MySQL, sin cerrar la aplicación.
@@ -65,7 +66,7 @@ Todas las entidades tienen sus atributos encapsulados (`private`) y validan sus 
 - **Interfaz:** `Cobrable` define `getId()`, `getNombre()` y `getPrecio()`. La implementan `Servicio` y `Producto`, permitiendo tratar ambos conceptos de forma uniforme en el detalle de una cita.
 - **Polimorfismo:** `ItemCita` (abstracta) representa una línea de una cita y declara `getSubtotal()` y `getDuracionMin()`. `CitaServicio` devuelve el precio aplicado y la duración del servicio; `CitaProducto` devuelve `precioAplicado * cantidad` y duración `0` minutos (los productos no consumen tiempo de agenda).
 - **Enums con comportamiento:** `CategoriaServicio`, `Especialidad` (con método `puedeAtender(CategoriaServicio)`) y `EstadoCita` (con `ocupaAgenda()`, donde `CANCELADA` y `NO_ASISTIO` liberan el horario).
-- **Records:** `HorarioEstilista` (con `cubre(desde, hasta)`) y `CitaResumen` (proyección para la tabla de agenda).
+- **Records:** `HorarioEstilista` (con `cubre(desde, hasta)`), `FeriadoBloqueado` (fecha y motivo del día bloqueado) y `CitaResumen` (proyección para la tabla de agenda).
 - **Excepciones personalizadas:** `PersistenciaException`, `HorarioNoDisponibleException` y `StockInsuficienteException`.
 
 ---
@@ -79,7 +80,7 @@ Se seleccionó **MySQL 8 (motor InnoDB y juego de caracteres `utf8mb4`)** por la
 - Soporta **transacciones ACID** (`setAutoCommit(false)`, `commit`, `rollback` y bloqueo de filas con `FOR UPDATE`), indispensables para evitar citas a medias y para descontar stock de forma segura al marcar una cita como atendida.
 - Cumple el requisito del examen al descartar SQLite.
 
-### 4.2 Diagrama entidad-relación (10 tablas)
+### 4.2 Diagrama entidad-relación (11 tablas)
 
 ```mermaid
 erDiagram
@@ -171,6 +172,10 @@ erDiagram
         varchar estado
         varchar error
     }
+    FERIADO_BLOQUEADO {
+        date fecha PK
+        varchar motivo
+    }
 ```
 
 Los scripts SQL se encuentran en `scripts/mySQL_peluqueria.sql` (script completo ejecutable en un paso) y separados en `01_schema.sql`, `02_datos_prueba.sql` y `03_estilista_servicio.sql`.
@@ -192,8 +197,8 @@ flowchart LR
 
 - **Vista (`resources/cl/duoc/peluqueria/view/`):** archivos FXML (`main-view.fxml`, `cita-view.fxml`, `cliente-view.fxml`, `servicio-view.fxml`, `estilista-view.fxml`) sin lógica de negocio ni SQL.
 - **Controladores (`controller/`):** reciben eventos de la interfaz, validan entradas y actualizan las tablas tras cada operación. `MainController` sincroniza la recarga automática al cambiar entre pestañas.
-- **Capa de servicio (`service/CitaService.java`):** concentra las reglas de agendamiento (bloques de 15 minutos, anticipación mínima de 1 hora y verificación del horario laboral del estilista).
-- **Capa DAO (`dao/`):** define interfaces (`CrudDAO`, `ServicioDAO`, `ClienteDAO`, `EstilistaDAO`, `ProductoDAO`, `HorarioDAO`, `CitaDAO`) e implementaciones MySQL que heredan de `BaseDao`. Todas las consultas usan **`PreparedStatement`** con parámetros `?` y **`try-with-resources`** para cerrar conexiones y resultados automáticamente.
+- **Capa de servicio (`service/CitaService.java`):** concentra las reglas de agendamiento y reprogramación (bloques de 15 minutos, anticipación mínima de 1 hora, bloqueo de feriados irrenunciables, verificación del horario laboral del estilista y cálculo de días/horas libres).
+- **Capa DAO (`dao/`):** define interfaces (`CrudDAO`, `ServicioDAO`, `ClienteDAO`, `EstilistaDAO`, `ProductoDAO`, `HorarioDAO`, `FeriadoDAO`, `CitaDAO`) e implementaciones MySQL que heredan de `BaseDao`. Todas las consultas usan **`PreparedStatement`** con parámetros `?` y **`try-with-resources`** para cerrar conexiones y resultados automáticamente.
 - **Conexión (`database/DatabaseConnection.java`):** centraliza la lectura de `config.properties` y entrega conexiones JDBC.
 
 ---
@@ -207,6 +212,7 @@ flowchart LR
 3. **Configuración segura sin contraseñas en Git:** las credenciales se leen desde `src/main/resources/config.properties` (excluido en `.gitignore`), mientras que en el repositorio solo se versiona la plantilla `config.example.properties` y la guía en `README.md`.
 4. **Asignación flexible estilista–servicio (`estilista_servicio`):** durante las pruebas se detectó que limitar a cada estilista a una sola categoría impedía asignar servicios nuevos (como *manicure* o servicios adicionales de *barbería*) a estilistas específicos; se incorporó la tabla `estilista_servicio` editable desde `Catálogo de servicios` y `Estilistas`.
 5. **Disponibilidad semanal con fechas del mes y motivos de baja:** se agregó la edición de horarios semanales por estilista mostrando las fechas exactas de cada semana y un selector de motivo (*Por cancelación de hora*, *No confirmó hora*, *No se presentó*) al cancelar citas o eliminar clientes.
+6. **Reprogramación de citas con ventana de disponibilidad y bloqueo de feriados irrenunciables:** para evitar eliminar y recrear citas cuando un cliente pide cambio de hora, se agregó **Modificar cita** con una ventana modal que muestra solo los días y bloques libres del estilista; además, se incorporó la tabla `feriado_bloqueado` para bloquear días completos por feriados irrenunciables en todo el salón.
 
 ---
 
@@ -230,6 +236,12 @@ El detalle completo de los casos de prueba funcionales (CRUD, validaciones de RU
 
 **Manejo controlado con MySQL apagado (sin cierre inesperado):**  
 ![Error controlado MySQL](capturas/17_error_conexion_mysql_apagado.png)
+
+**Modificación de cita con ventana de disponibilidad del estilista:**  
+![Modificar cita](capturas/18_modificar_cita.jpg)
+
+**Bloqueo de días feriados irrenunciables en Estilistas:**  
+![Feriado bloqueado](capturas/19_feriado_bloqueado.jpg)
 
 ---
 
