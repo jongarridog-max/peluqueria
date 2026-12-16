@@ -7,7 +7,7 @@
 - Jonathan Garrido
 - Camila Echeverría
 
-**Tecnologías:** Java 21, Maven, JavaFX (FXML), JDBC y MySQL 8
+**Tecnologías:** Java (JDK 26, compilado con target Java 21), Maven, JavaFX (FXML), JDBC y MySQL 8
 
 ---
 

@@ -4,7 +4,7 @@
 **Caso de negocio:** Peluquería Laurita (lunes a domingo, horarios rotativos por estilista)  
 **Equipo:** Jonathan Garrido y Camila Echeverría  
 **Motor de base de datos:** MySQL 8 (JDBC)  
-**Tecnologías:** Java 21, Maven, JavaFX, FXML
+**Tecnologías:** Java (JDK 26, target Java 21), Maven, JavaFX, FXML
 
 ---
 

@@ -2,7 +2,7 @@
 
 **Proyecto:** Peluquería — Agenda y gestión (DSY1102)  
 **Integrantes:** Jonathan Garrido y Camila Echeverría  
-**Entorno probado:** Java 21, JavaFX 21.0.5, MySQL 8, IntelliJ IDEA
+**Entorno probado:** JDK 26 (target Java 21), JavaFX 21.0.5, MySQL 8, IntelliJ IDEA
 
 ---
 
