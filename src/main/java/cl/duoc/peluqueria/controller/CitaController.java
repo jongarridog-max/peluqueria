@@ -515,37 +515,12 @@ public class CitaController {
     private void onCancelarCita() {
         CitaResumen sel = tabla.getSelectionModel().getSelectedItem();
         if (sel == null) {
-            Mensajes.error(lblMensaje, "Selecciona una cita de la agenda.");
+            Mensajes.error(lblMensaje, "Selecciona una cita de la agenda para cancelar.");
             return;
         }
         Optional<String> motivoOpt = Mensajes.elegirMotivo(
                 "Motivo de cancelación",
-                "¿Por qué se anula la cita #" + sel.idCita() + " de " + sel.cliente() + "?",
-                MOTIVOS_BAJA_CITA);
-        if (motivoOpt.isEmpty()) {
-            return;
-        }
-        String motivo = motivoOpt.get();
-        EstadoCita nuevo = "No se presentó".equals(motivo) ? EstadoCita.NO_ASISTIO : EstadoCita.CANCELADA;
-        try {
-            citaDao.cambiarEstado(sel.idCita(), nuevo);
-            cargarAgenda();
-            Mensajes.exito(lblMensaje, "Cita #" + sel.idCita() + " marcada como " + nuevo + " (" + motivo + ").");
-        } catch (PersistenciaException | StockInsuficienteException e) {
-            Mensajes.error(lblMensaje, e.getMessage());
-        }
-    }
-
-    @FXML
-    private void onEliminarCita() {
-        CitaResumen sel = tabla.getSelectionModel().getSelectedItem();
-        if (sel == null) {
-            Mensajes.error(lblMensaje, "Selecciona una cita de la agenda para eliminar.");
-            return;
-        }
-        Optional<String> motivoOpt = Mensajes.elegirMotivo(
-                "Motivo de eliminación",
-                "¿Por qué se elimina la cita #" + sel.idCita() + " de " + sel.cliente() + "?",
+                "¿Por qué se cancela la cita #" + sel.idCita() + " de " + sel.cliente() + "?",
                 MOTIVOS_BAJA_CITA);
         if (motivoOpt.isEmpty()) {
             return;
@@ -553,8 +528,13 @@ public class CitaController {
         String motivo = motivoOpt.get();
         try {
             citaDao.eliminar(sel.idCita());
+            if (enEdicion != null && enEdicion.getId() == sel.idCita()) {
+                salirModoEdicion();
+                itemsCita.clear();
+                actualizarResumen();
+            }
             cargarAgenda();
-            Mensajes.exito(lblMensaje, "Cita #" + sel.idCita() + " eliminada (" + motivo + ").");
+            Mensajes.exito(lblMensaje, "Cita #" + sel.idCita() + " cancelada y eliminada de la agenda (" + motivo + ").");
         } catch (PersistenciaException e) {
             Mensajes.error(lblMensaje, e.getMessage());
         }

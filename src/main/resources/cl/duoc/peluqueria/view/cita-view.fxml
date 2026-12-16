@@ -95,7 +95,6 @@
             <Button text="Confirmar" onAction="#onConfirmar"/>
             <Button text="Marcar atendida" onAction="#onMarcarAtendida"/>
             <Button text="Cancelar cita" styleClass="btn-peligro" onAction="#onCancelarCita"/>
-            <Button text="Eliminar cita" styleClass="btn-peligro" onAction="#onEliminarCita"/>
         </HBox>
     </VBox>
 </HBox>
