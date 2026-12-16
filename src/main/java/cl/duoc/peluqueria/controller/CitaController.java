@@ -37,6 +37,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.util.StringConverter;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -46,6 +47,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public class CitaController {
 
@@ -72,7 +74,10 @@ public class CitaController {
 
     private LocalDate filtroFechaActivo = null;  // null = próximas desde hoy
     private Runnable onIrAClientes;
+    private Cita enEdicion;  // null = nueva cita; distinto de null = reprogramando
 
+    @FXML private Label lblTituloForm;
+    @FXML private Button btnAgendar;
     @FXML private ComboBox<Cliente> cbCliente;
     @FXML private ComboBox<Estilista> cbEstilista;
     @FXML private Label lblHorarioEstilista;
@@ -192,6 +197,7 @@ public class CitaController {
         }
 
         Cita cita;
+        boolean editando = (enEdicion != null);
         try {
             cita = new Cita(cliente, estilista, LocalDateTime.of(fecha, hora));
             for (ItemCita item : itemsCita) {
@@ -206,27 +212,83 @@ public class CitaController {
                     cita.agregarProducto((Producto) cp.getItem(), cp.getCantidad());
                 }
             }
-            citaService.agendar(cita);
+            if (editando) {
+                cita.setId(enEdicion.getId());
+                cita.setEstado(enEdicion.getEstado());
+                citaService.reprogramar(cita);
+            } else {
+                citaService.agendar(cita);
+            }
         } catch (IllegalArgumentException | HorarioNoDisponibleException | PersistenciaException e) {
             Mensajes.error(lblMensaje, e.getMessage());
             return;
         }
 
+        salirModoEdicion();
         itemsCita.clear();
         actualizarResumen();
         cargarAgenda();
-        Mensajes.exito(lblMensaje, "Cita #" + cita.getId() + " agendada para " + cliente.getNombreCompleto()
-                + " con " + estilista.getNombreCompleto() + " (" + FMT_FECHA_HORA.format(cita.getInicio()) + ").");
+        Mensajes.exito(lblMensaje, "Cita #" + cita.getId()
+                + (editando ? " modificada" : " agendada")
+                + " para " + cliente.getNombreCompleto()
+                + " con " + estilista.getNombreCompleto()
+                + " (" + FMT_FECHA_HORA.format(cita.getInicio()) + ").");
+    }
+
+    @FXML
+    private void onModificarCita() {
+        CitaResumen sel = tabla.getSelectionModel().getSelectedItem();
+        if (sel == null) {
+            Mensajes.error(lblMensaje, "Selecciona una cita de la agenda para modificar.");
+            return;
+        }
+        if (!sel.estado().ocupaAgenda() || sel.estado() == EstadoCita.ATENDIDA) {
+            Mensajes.error(lblMensaje, "Solo se pueden modificar citas pendientes o confirmadas.");
+            return;
+        }
+        try {
+            Optional<Cita> opt = citaDao.buscarPorId(sel.idCita());
+            if (opt.isEmpty()) {
+                Mensajes.error(lblMensaje, "No se encontró la cita #" + sel.idCita() + ".");
+                return;
+            }
+            Cita c = opt.get();
+            enEdicion = c;
+            cbCliente.getItems().stream()
+                    .filter(cl -> cl.getId() == c.getCliente().getId())
+                    .findFirst().ifPresent(cbCliente::setValue);
+            cbEstilista.getItems().stream()
+                    .filter(e -> e.getId() == c.getEstilista().getId())
+                    .findFirst().ifPresent(cbEstilista::setValue);
+            dpFecha.setValue(c.getInicio().toLocalDate());
+            cbHora.setValue(c.getInicio().toLocalTime());
+            itemsCita.setAll(c.getItems());
+            lblTituloForm.setText("Modificar cita #" + c.getId());
+            btnAgendar.setText("Guardar cambios");
+            actualizarHorarioEstilista();
+            actualizarResumen();
+            Mensajes.info(lblMensaje, "Modificando cita #" + c.getId()
+                    + ". Revisa la disponibilidad del estilista, cambia fecha/hora o ítems y presiona Guardar cambios.");
+        } catch (PersistenciaException e) {
+            Mensajes.error(lblMensaje, e.getMessage());
+        }
     }
 
     @FXML
     private void onLimpiar() {
+        salirModoEdicion();
         itemsCita.clear();
         cbServicio.setValue(null);
         cbProducto.setValue(null);
         txtCantidad.setText("1");
         actualizarResumen();
         Mensajes.info(lblMensaje, "Formulario limpiado.");
+    }
+
+    private void salirModoEdicion() {
+        enEdicion = null;
+        lblTituloForm.setText("Agendar nueva cita");
+        btnAgendar.setText("Agendar cita");
     }
 
     @FXML
@@ -485,16 +547,35 @@ public class CitaController {
             return;
         }
         try {
-            Optional<HorarioEstilista> horario = horarioDao.buscar(e.getId(), fecha.getDayOfWeek());
-            if (horario.isPresent()) {
-                lblHorarioEstilista.setText("Horario ese día: " + FMT_HORA.format(horario.get().inicio())
-                        + " a " + FMT_HORA.format(horario.get().fin()));
+            List<HorarioEstilista> todos = horarioDao.listarPorEstilista(e.getId());
+            String diasDisp = todos.isEmpty()
+                    ? "sin días configurados"
+                    : todos.stream().map(h -> abreviarDia(h.dia())).collect(Collectors.joining(", "));
+            Optional<HorarioEstilista> delDia = todos.stream()
+                    .filter(h -> h.dia() == fecha.getDayOfWeek())
+                    .findFirst();
+            if (delDia.isPresent()) {
+                lblHorarioEstilista.setText("Horario ese día: " + FMT_HORA.format(delDia.get().inicio())
+                        + " a " + FMT_HORA.format(delDia.get().fin())
+                        + "  |  Días disponibles: " + diasDisp);
             } else {
-                lblHorarioEstilista.setText("El estilista no trabaja ese día.");
+                lblHorarioEstilista.setText("No trabaja ese día.  |  Días disponibles: " + diasDisp);
             }
         } catch (PersistenciaException ex) {
             lblHorarioEstilista.setText("");
         }
+    }
+
+    private String abreviarDia(DayOfWeek dia) {
+        return switch (dia) {
+            case MONDAY -> "Lun";
+            case TUESDAY -> "Mar";
+            case WEDNESDAY -> "Mié";
+            case THURSDAY -> "Jue";
+            case FRIDAY -> "Vie";
+            case SATURDAY -> "Sáb";
+            case SUNDAY -> "Dom";
+        };
     }
 
     private void actualizarResumen() {

@@ -4,10 +4,17 @@ import cl.duoc.peluqueria.exception.*;
 import cl.duoc.peluqueria.model.*;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface CitaDAO {
     /** Guarda la cita y su detalle en una transacción; revisa el choque de horarios dentro de ella. */
     void insertar(Cita cita) throws PersistenciaException, HorarioNoDisponibleException;
+
+    /** Reprograma/modifica una cita existente y su detalle en una transacción, validando solapamiento. */
+    void actualizar(Cita cita) throws PersistenciaException, HorarioNoDisponibleException;
+
+    /** Carga una cita completa (cliente, estilista, servicios y productos) para editarla. */
+    Optional<Cita> buscarPorId(int idCita) throws PersistenciaException;
 
     /** Cambia el estado. Al pasar a ATENDIDA descuenta el stock de los productos vendidos. */
     void cambiarEstado(int idCita, EstadoCita nuevo) throws PersistenciaException, StockInsuficienteException;

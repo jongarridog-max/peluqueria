@@ -27,6 +27,17 @@ public class CitaService {
      * @throws PersistenciaException        error de base de datos
      */
     public void agendar(Cita cita) throws PersistenciaException, HorarioNoDisponibleException {
+        validarReglasAgenda(cita);
+        citaDao.insertar(cita);
+    }
+
+    /** Reprograma/modifica una cita existente aplicando las mismas reglas de horario y anticipación. */
+    public void reprogramar(Cita cita) throws PersistenciaException, HorarioNoDisponibleException {
+        validarReglasAgenda(cita);
+        citaDao.actualizar(cita);
+    }
+
+    private void validarReglasAgenda(Cita cita) throws PersistenciaException, HorarioNoDisponibleException {
         cita.validarParaGuardar();
 
         LocalDateTime inicio = cita.getInicio();
@@ -44,7 +55,5 @@ public class CitaService {
             throw new HorarioNoDisponibleException("La cita queda fuera del horario de " + nombre
                     + " (" + horario.inicio() + " a " + horario.fin() + ").");
         }
-
-        citaDao.insertar(cita);
     }
 }

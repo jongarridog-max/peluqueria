@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class CitaDaoMySql extends BaseDao implements CitaDAO {
 
@@ -46,6 +47,30 @@ public class CitaDaoMySql extends BaseDao implements CitaDAO {
                     + "JOIN estilista e ON e.id_estilista = c.id_estilista "
                     + "WHERE c.fecha_hora_inicio >= ? ORDER BY c.fecha_hora_inicio";
     private static final String SQL_ELIMINAR = "DELETE FROM cita WHERE id_cita = ?";
+    private static final String SQL_ACTUALIZAR_CITA =
+            "UPDATE cita SET id_cliente = ?, id_estilista = ?, fecha_hora_inicio = ?, fecha_hora_fin = ?, total = ? "
+                    + "WHERE id_cita = ?";
+    private static final String SQL_BORRAR_SERVICIOS_CITA = "DELETE FROM cita_servicio WHERE id_cita = ?";
+    private static final String SQL_BORRAR_PRODUCTOS_CITA = "DELETE FROM cita_producto WHERE id_cita = ?";
+    private static final String SQL_BUSCAR_CITA =
+            "SELECT c.id_cita, c.fecha_hora_inicio, c.estado, "
+                    + "cl.id_cliente, cl.rut AS cl_rut, cl.nombre AS cl_nombre, cl.apellido AS cl_apellido, "
+                    + "cl.telefono AS cl_tel, cl.correo AS cl_correo, cl.observaciones AS cl_obs, "
+                    + "e.id_estilista, e.rut AS e_rut, e.nombre AS e_nombre, e.apellido AS e_apellido, "
+                    + "e.telefono AS e_tel, e.correo AS e_correo, e.especialidad AS e_esp, e.activo AS e_activo "
+                    + "FROM cita c "
+                    + "JOIN cliente cl ON cl.id_cliente = c.id_cliente "
+                    + "JOIN estilista e ON e.id_estilista = c.id_estilista "
+                    + "WHERE c.id_cita = ?";
+    private static final String SQL_SERVICIOS_DE_CITA =
+            "SELECT s.id_servicio, s.nombre, s.categoria, s.precio, s.duracion_min, s.activo, "
+                    + "cs.precio_aplicado, cs.duracion_aplicada "
+                    + "FROM cita_servicio cs JOIN servicio s ON s.id_servicio = cs.id_servicio "
+                    + "WHERE cs.id_cita = ?";
+    private static final String SQL_PRODUCTOS_DE_CITA =
+            "SELECT p.id_producto, p.nombre, p.marca, p.precio, p.stock, cp.cantidad, cp.precio_aplicado "
+                    + "FROM cita_producto cp JOIN producto p ON p.id_producto = cp.id_producto "
+                    + "WHERE cp.id_cita = ?";
 
     @Override
     public void insertar(Cita cita) throws PersistenciaException, HorarioNoDisponibleException {
@@ -66,6 +91,106 @@ public class CitaDaoMySql extends BaseDao implements CitaDAO {
             }
         } catch (SQLException e) {
             throw traducir("No se pudo registrar la cita", e);
+        }
+    }
+
+    @Override
+    public void actualizar(Cita cita) throws PersistenciaException, HorarioNoDisponibleException {
+        try (Connection con = obtenerConexion()) {
+            con.setAutoCommit(false);
+            try {
+                EstadoCita actual = leerEstado(con, cita.getId());
+                if (!actual.ocupaAgenda() || actual == EstadoCita.ATENDIDA) {
+                    throw new PersistenciaException("Solo se pueden modificar citas pendientes o confirmadas.");
+                }
+                if (haySolapamiento(con, cita)) {
+                    throw new HorarioNoDisponibleException(cita.getEstilista().getNombreCompleto()
+                            + " ya tiene una cita que se cruza con ese horario.");
+                }
+                try (PreparedStatement ps = con.prepareStatement(SQL_ACTUALIZAR_CITA)) {
+                    ps.setInt(1, cita.getCliente().getId());
+                    ps.setInt(2, cita.getEstilista().getId());
+                    ps.setObject(3, cita.getInicio());
+                    ps.setObject(4, cita.getFin());
+                    ps.setInt(5, cita.calcularTotal());
+                    ps.setInt(6, cita.getId());
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement psDelS = con.prepareStatement(SQL_BORRAR_SERVICIOS_CITA);
+                     PreparedStatement psDelP = con.prepareStatement(SQL_BORRAR_PRODUCTOS_CITA)) {
+                    psDelS.setInt(1, cita.getId());
+                    psDelS.executeUpdate();
+                    psDelP.setInt(1, cita.getId());
+                    psDelP.executeUpdate();
+                }
+                insertarDetalle(con, cita.getId(), cita);
+                con.commit();
+            } catch (SQLException | PersistenciaException | HorarioNoDisponibleException e) {
+                con.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw traducir("No se pudo modificar la cita", e);
+        }
+    }
+
+    @Override
+    public Optional<Cita> buscarPorId(int idCita) throws PersistenciaException {
+        try (Connection con = obtenerConexion();
+             PreparedStatement ps = con.prepareStatement(SQL_BUSCAR_CITA)) {
+            ps.setInt(1, idCita);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return Optional.empty();
+                }
+                Cliente cl = new Cliente(
+                        rs.getString("cl_rut"), rs.getString("cl_nombre"), rs.getString("cl_apellido"),
+                        rs.getString("cl_tel"), rs.getString("cl_correo"));
+                cl.setId(rs.getInt("id_cliente"));
+                cl.setObservaciones(rs.getString("cl_obs"));
+
+                Estilista est = new Estilista(
+                        rs.getString("e_rut"), rs.getString("e_nombre"), rs.getString("e_apellido"),
+                        rs.getString("e_tel"), rs.getString("e_correo"),
+                        Especialidad.valueOf(rs.getString("e_esp")));
+                est.setId(rs.getInt("id_estilista"));
+                est.setActivo(rs.getBoolean("e_activo"));
+
+                Cita cita = new Cita(cl, est, rs.getObject("fecha_hora_inicio", LocalDateTime.class));
+                cita.setId(rs.getInt("id_cita"));
+                cita.setEstado(EstadoCita.valueOf(rs.getString("estado")));
+
+                try (PreparedStatement psS = con.prepareStatement(SQL_SERVICIOS_DE_CITA)) {
+                    psS.setInt(1, idCita);
+                    try (ResultSet rsS = psS.executeQuery()) {
+                        while (rsS.next()) {
+                            Servicio s = new Servicio(
+                                    rsS.getString("nombre"),
+                                    CategoriaServicio.valueOf(rsS.getString("categoria")),
+                                    rsS.getInt("precio"),
+                                    rsS.getInt("duracion_min"));
+                            s.setId(rsS.getInt("id_servicio"));
+                            s.setActivo(rsS.getBoolean("activo"));
+                            cita.cargarItem(new CitaServicio(s, rsS.getInt("precio_aplicado"), rsS.getInt("duracion_aplicada")));
+                        }
+                    }
+                }
+                try (PreparedStatement psP = con.prepareStatement(SQL_PRODUCTOS_DE_CITA)) {
+                    psP.setInt(1, idCita);
+                    try (ResultSet rsP = psP.executeQuery()) {
+                        while (rsP.next()) {
+                            Producto p = new Producto(
+                                    rsP.getString("nombre"), rsP.getString("marca"),
+                                    rsP.getInt("precio"), rsP.getInt("stock"));
+                            p.setId(rsP.getInt("id_producto"));
+                            cita.cargarItem(new CitaProducto(p, rsP.getInt("cantidad"), rsP.getInt("precio_aplicado")));
+                        }
+                    }
+                }
+                return Optional.of(cita);
+            }
+        } catch (SQLException e) {
+            throw traducir("No se pudo cargar la cita", e);
         }
     }
 

@@ -8,7 +8,7 @@
     <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
 
     <VBox styleClass="card" spacing="8" prefWidth="430" minWidth="410">
-        <Label text="Agendar nueva cita" styleClass="section-title"/>
+        <Label fx:id="lblTituloForm" text="Agendar nueva cita" styleClass="section-title"/>
 
         <GridPane hgap="10" vgap="7">
             <columnConstraints>
@@ -33,7 +33,7 @@
             </HBox>
         </GridPane>
 
-        <Label fx:id="lblHorarioEstilista" style="-fx-text-fill: #555555; -fx-font-size: 11px;"/>
+        <Label fx:id="lblHorarioEstilista" wrapText="true" style="-fx-text-fill: #555555; -fx-font-size: 11px;"/>
 
         <Separator/>
 
@@ -59,7 +59,7 @@
         </HBox>
 
         <HBox spacing="8">
-            <Button text="Agendar cita" onAction="#onAgendar" defaultButton="true"/>
+            <Button fx:id="btnAgendar" text="Agendar cita" onAction="#onAgendar" defaultButton="true"/>
             <Button text="Limpiar" onAction="#onLimpiar"/>
         </HBox>
 
@@ -87,6 +87,7 @@
         </TableView>
 
         <HBox spacing="8" alignment="CENTER_LEFT">
+            <Button text="Modificar cita" onAction="#onModificarCita"/>
             <Button text="Confirmar" onAction="#onConfirmar"/>
             <Button text="Marcar atendida" onAction="#onMarcarAtendida"/>
             <Button text="Cancelar cita" styleClass="btn-peligro" onAction="#onCancelarCita"/>
