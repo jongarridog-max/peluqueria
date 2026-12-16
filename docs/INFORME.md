@@ -1,7 +1,8 @@
-# Informe Final — Sistema de Agenda y Gestión de Peluquería
+# Informe Final — Sistema de Agenda y Gestión para Peluquería Laurita
 
 **Asignatura:** DSY1102 · Desarrollo Orientado a Objetos  
 **Evaluación:** Examen Final Transversal  
+**Caso de negocio:** Peluquería Laurita  
 **Integrantes:**
 - Jonathan Garrido
 - Camila Echeverría
@@ -13,15 +14,31 @@
 ## 1. Caso de uso, problema y actores
 
 ### 1.1 Problema
-En una peluquería pequeña que gestiona sus horas por cuaderno o mensajería, es frecuente que se produzcan choques de horarios para un mismo estilista, errores al calcular la duración total cuando un cliente pide más de un servicio (por ejemplo, corte más tintura), confusiones sobre qué estilista realiza cada servicio y pérdida de trazabilidad sobre el stock de productos vendidos durante una atención.
+**Peluquería Laurita** atiende de **lunes a domingo** y cuenta con un equipo de estilistas que trabajan en **horarios rotativos**, con días libres y permisos que varían semana a semana. Al llevar las reservas de forma manual (cuaderno o mensajería) sin coordinar en un solo lugar esos turnos, días libres y permisos, el salón ha tenido múltiples inconvenientes con sus clientes:
+
+- **Mala coordinación de fechas y turnos rotativos:** se agendan horas en días en que el estilista está libre o con permiso, generando reclamos, reprogramaciones de último minuto y pérdida de clientes.
+- **Preferencia por estilistas de confianza:** muchos clientes frecuentes solo desean atenderse con un estilista en particular, pero sin una agenda centralizada no se visualiza con claridad qué días y horas atiende ese profesional ni qué servicios específicos realiza.
+- **Choques de horarios y cálculo manual de duraciones:** cuando un cliente combina más de un servicio (por ejemplo, corte más tintura), el cálculo manual suele provocar cruces de citas o atenciones que se extienden fuera del horario de cierre.
+- **Descontrol de bajas y stock:** falta de seguimiento sobre el motivo cuando se cancela o elimina una reserva (*por cancelación de hora*, *no confirmó hora* o *no se presentó*) y pérdida de trazabilidad del stock de productos vendidos en la atención.
 
 ### 1.2 Objetivo del sistema
-Desarrollar una aplicación de escritorio en JavaFX conectada a MySQL que permita administrar el catálogo de servicios, los clientes, los estilistas con su disponibilidad semanal y la agenda de citas, validando automáticamente horarios, asignaciones de servicios, precios y stock mediante transacciones.
+Desarrollar una aplicación de escritorio en JavaFX conectada a MySQL para **Peluquería Laurita** que centralice el catálogo de servicios, el registro de clientes, la administración de estilistas (con su disponibilidad semanal de lunes a domingo mostrando las fechas del mes para reflejar turnos rotativos, días libres y permisos) y la agenda de citas, validando automáticamente horarios, servicios asignados, precios y stock mediante transacciones.
 
 ### 1.3 Actores
-- **Recepcionista / Administrador (actor principal):** opera la aplicación para registrar clientes, administrar servicios y estilistas, agendar citas, cambiar sus estados (confirmada, atendida, cancelada o no asistió) y consultar la agenda diaria o próxima.
-- **Estilista (actor secundario):** tiene una especialidad, servicios asignados y un horario semanal que define en qué días y bloques puede recibir citas.
-- **Cliente (actor indirecto):** solicita atenciones, se registra con sus datos de contacto validados (RUT chileno, teléfono y correo) y asiste a las citas agendadas.
+- **Recepcionista / Administrador (actor principal):** opera la aplicación para registrar clientes, administrar servicios, actualizar los horarios rotativos y días libres de cada estilista, agendar citas respetando la preferencia de estilista del cliente, gestionar cambios de estado (confirmada, atendida, cancelada o no asistió) y consultar la agenda.
+- **Estilista (actor secundario):** cuenta con una especialidad, un listado editable de servicios asignados y una disponibilidad semanal rotativa (lunes a domingo) que determina en qué días y rangos horarios puede recibir reservas.
+- **Cliente (actor indirecto):** solicita horas —muchas veces con su estilista de confianza—, se registra con sus datos de contacto validados (RUT chileno, teléfono con prefijo `+569` y correo) y asiste a las citas agendadas.
+
+### 1.4 Historia de usuario principal (solicitud del cliente)
+> **Como** dueña y administradora de **Peluquería Laurita**,  
+> **quiero** un sistema de escritorio sencillo que me permita agregar, modificar y eliminar **estilistas** (con sus horarios rotativos, días libres y permisos de lunes a domingo), **clientes** (con sus datos validados y motivo en caso de cancelación o eliminación) y **servicios** (con sus precios, duraciones y estilistas asignados), además de **agendar citas** respetando el estilista elegido por cada cliente,  
+> **para** terminar con la mala coordinación de fechas y turnos rotativos, evitar choques de horarios o reservas en días libres, calcular automáticamente tiempos y precios, y llevar un control ordenado del stock de productos.
+
+**Criterios de aceptación acordados con el cliente:**
+- Agregar, editar y sacar estilistas, definiendo qué días y horas trabaja cada uno según la semana y qué servicios realiza.
+- Agregar, editar y sacar clientes (con RUT válido y teléfono con prefijo `+569`), indicando el motivo al dar de baja (*por cancelación de hora*, *no confirmó hora* o *no se presentó*).
+- Agregar, editar y sacar servicios con su categoría, precio en CLP, duración en bloques de 15 minutos y estilistas asignados.
+- Agendar citas eligiendo cliente, estilista, fecha/hora y servicios (cargando precio y duración por defecto), bloqueando automáticamente días libres, horas fuera de turno y choques de horario, y descontando stock al marcar la cita como atendida.
 
 ---
 

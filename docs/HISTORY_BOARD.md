@@ -1,6 +1,7 @@
-# History Board — Agenda y gestión de peluquería
+# History Board — Peluquería Laurita (Agenda y gestión)
 
 **Asignatura:** DSY1102 · Desarrollo Orientado a Objetos (Evaluación Final Transversal)  
+**Caso de negocio:** Peluquería Laurita (lunes a domingo, horarios rotativos por estilista)  
 **Equipo:** Jonathan Garrido y Camila Echeverría  
 **Motor de base de datos:** MySQL 8 (JDBC)  
 **Tecnologías:** Java 21, Maven, JavaFX, FXML

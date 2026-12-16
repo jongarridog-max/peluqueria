@@ -1,6 +1,6 @@
-# Peluquería — Agenda y gestión (DSY1102)
+# Peluquería Laurita — Agenda y gestión (DSY1102)
 
-Aplicación de escritorio desarrollada en **Java 21**, **JavaFX (FXML)**, **Maven** y **MySQL (JDBC)** para la Evaluación Final Transversal de **DSY1102 · Desarrollo Orientado a Objetos**.
+Aplicación de escritorio desarrollada en **Java 21**, **JavaFX (FXML)**, **Maven** y **MySQL (JDBC)** para **Peluquería Laurita** (atención de lunes a domingo con estilistas en horarios rotativos), como Evaluación Final Transversal de **DSY1102 · Desarrollo Orientado a Objetos**.
 
 **Integrantes:**
 - Jonathan Garrido
