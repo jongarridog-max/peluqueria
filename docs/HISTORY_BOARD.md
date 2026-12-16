@@ -40,7 +40,7 @@
 | T-09 | Construcción | Crear pantalla de Agenda de Citas y navegación por pestañas | Ambos | Hecho | Commit `203717a` (`cita-view.fxml`, `main-view.fxml`) |
 | T-10 | Cierre | Documentar configuración en `README.md` y actualizar History Board | Ambos | Hecho | `README.md`, `docs/HISTORY_BOARD.md` |
 | T-11 | Pruebas | Ejecutar plan de pruebas funcionales y adjuntar las 20 capturas reales | Ambos | Hecho | `docs/PRUEBAS.md` y `docs/capturas/` |
-| T-12 | Construcción | Implementar reprogramación de citas con ventana de disponibilidad y bloqueo de feriados irrenunciables | Ambos | Hecho | `CitaService`, `CitaController`, `FeriadoDAO`, `EstilistaController` |
+| T-12 | Construcción | Implementar reprogramación de citas (disponibilidad), feriados irrenunciables, colación `13:00–14:00` y botón único **Cancelar cita** | Ambos | Hecho | `CitaService`, `CitaController`, `FeriadoDAO`, `EstilistaController` |
 | T-13 | Cierre | Aplicar diseño visual CSS, finalizar informe y preparar exposición | Ambos | En curso | Commit `b22c66a` (`styles.css`), `docs/INFORME.md` |
 
 ---
@@ -62,6 +62,6 @@
 5. **Trabajo en programación en pareja desde un solo equipo:**
    - *Causa:* El computador personal de Camila Echeverría presentó fallas técnicas durante el desarrollo.
    - *Acuerdo:* Se continuó trabajando en conjunto (programación en pareja) desde el equipo de Jonathan Garrido, registrando a ambos integrantes como coautores en los commits y manteniendo comprensión completa del proyecto para la defensa.
-6. **Reprogramación de citas y bloqueo de feriados irrenunciables:**
-   - *Causa:* Al revisar la operación diaria de Peluquería Laurita se detectó que cambiar una hora obligaba a eliminar y volver a crear la cita, y faltaba una forma de bloquear días completos por feriados irrenunciables (como Navidad o Año Nuevo).
-   - *Solución:* Se incorporó el botón **Modificar cita** (que abre una ventana con los días y horas libres reales del estilista y actualiza la cita en transacción) y el módulo **Bloquear día feriado** respaldado en la tabla `feriado_bloqueado`, bloqueando el agendamiento en esas fechas para todo el salón.
+6. **Reprogramación de citas, feriados irrenunciables, colación y simplificación de cancelación:**
+   - *Causa:* Al revisar la operación diaria de Peluquería Laurita se detectó que cambiar una hora obligaba a borrar y recrear la cita, faltaba bloquear feriados irrenunciables y la hora de colación (`13:00` a `14:00`), y tener dos botones (*Cancelar* y *Eliminar*) resultaba confuso.
+   - *Solución:* Se incorporó **Modificar cita** (con ventana de días y horas libres reales del estilista), **Bloquear día feriado** (`feriado_bloqueado`), el bloqueo automático de colación `13:00–14:00` en `CitaService` y `Estilistas`, y un único botón **Cancelar cita** que pide motivo y elimina la reserva de la agenda.

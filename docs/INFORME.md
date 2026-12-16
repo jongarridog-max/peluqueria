@@ -50,10 +50,10 @@ Desarrollar una aplicación de escritorio en JavaFX conectada a MySQL para **Pel
 4. **Agendamiento, reprogramación y gestión de citas:**
    - Seleccionar cliente, estilista, fecha y hora en bloques de 15 minutos, o abrir la ventana **Ver disponibilidad** para elegir directamente un día y bloque libre del estilista.
    - Agregar uno o más servicios (cargando automáticamente su precio y duración por defecto) y productos opcionales.
-   - Validar anticipación mínima de 1 hora, disponibilidad del estilista ese día y rango horario, bloqueo de feriados irrenunciables, servicios asignados al estilista y ausencia de choques con otras citas.
+   - Validar anticipación mínima de 1 hora, disponibilidad del estilista ese día y rango horario, bloqueo de feriados irrenunciables, horario de colación del salón (`13:00` a `14:00`), servicios asignados al estilista y ausencia de choques con otras citas.
    - **Modificar / reprogramar citas** pendientes o confirmadas abriendo automáticamente la ventana de días y horas disponibles del estilista y guardando los cambios en transacción.
    - Filtrar la agenda por fecha o ver próximas citas.
-   - Cambiar estado de la cita (`Confirmada`, `Atendida` descontando stock, `Cancelada` o `No asistió` según motivo) y eliminar citas.
+   - Cambiar estado de la cita (`Confirmada` o `Atendida` descontando stock) y **Cancelar cita** solicitando el motivo (*Por cancelación de hora*, *No confirmó hora* o *No se presentó*), eliminándola de la agenda para liberar el bloque.
 5. **Manejo controlado de errores:** mostrar mensajes claros al usuario ante datos inválidos, registros duplicados, falta de stock o caída del servidor MySQL, sin cerrar la aplicación.
 
 ---
@@ -197,7 +197,7 @@ flowchart LR
 
 - **Vista (`resources/cl/duoc/peluqueria/view/`):** archivos FXML (`main-view.fxml`, `cita-view.fxml`, `cliente-view.fxml`, `servicio-view.fxml`, `estilista-view.fxml`) sin lógica de negocio ni SQL.
 - **Controladores (`controller/`):** reciben eventos de la interfaz, validan entradas y actualizan las tablas tras cada operación. `MainController` sincroniza la recarga automática al cambiar entre pestañas.
-- **Capa de servicio (`service/CitaService.java`):** concentra las reglas de agendamiento y reprogramación (bloques de 15 minutos, anticipación mínima de 1 hora, bloqueo de feriados irrenunciables, verificación del horario laboral del estilista y cálculo de días/horas libres).
+- **Capa de servicio (`service/CitaService.java`):** concentra las reglas de agendamiento y reprogramación (bloques de 15 minutos, anticipación mínima de 1 hora, bloqueo de feriados irrenunciables, horario de colación `13:00–14:00`, verificación del horario laboral del estilista y cálculo de días/horas libres).
 - **Capa DAO (`dao/`):** define interfaces (`CrudDAO`, `ServicioDAO`, `ClienteDAO`, `EstilistaDAO`, `ProductoDAO`, `HorarioDAO`, `FeriadoDAO`, `CitaDAO`) e implementaciones MySQL que heredan de `BaseDao`. Todas las consultas usan **`PreparedStatement`** con parámetros `?` y **`try-with-resources`** para cerrar conexiones y resultados automáticamente.
 - **Conexión (`database/DatabaseConnection.java`):** centraliza la lectura de `config.properties` y entrega conexiones JDBC.
 
@@ -212,7 +212,7 @@ flowchart LR
 3. **Configuración segura sin contraseñas en Git:** las credenciales se leen desde `src/main/resources/config.properties` (excluido en `.gitignore`), mientras que en el repositorio solo se versiona la plantilla `config.example.properties` y la guía en `README.md`.
 4. **Asignación flexible estilista–servicio (`estilista_servicio`):** durante las pruebas se detectó que limitar a cada estilista a una sola categoría impedía asignar servicios nuevos (como *manicure* o servicios adicionales de *barbería*) a estilistas específicos; se incorporó la tabla `estilista_servicio` editable desde `Catálogo de servicios` y `Estilistas`.
 5. **Disponibilidad semanal con fechas del mes y motivos de baja:** se agregó la edición de horarios semanales por estilista mostrando las fechas exactas de cada semana y un selector de motivo (*Por cancelación de hora*, *No confirmó hora*, *No se presentó*) al cancelar citas o eliminar clientes.
-6. **Reprogramación de citas con ventana de disponibilidad y bloqueo de feriados irrenunciables:** para evitar eliminar y recrear citas cuando un cliente pide cambio de hora, se agregó **Modificar cita** con una ventana modal que muestra solo los días y bloques libres del estilista; además, se incorporó la tabla `feriado_bloqueado` para bloquear días completos por feriados irrenunciables en todo el salón.
+6. **Reprogramación de citas, feriados irrenunciables y horario de colación:** para evitar eliminar y recrear citas cuando un cliente pide cambio de hora, se agregó **Modificar cita** con una ventana modal que muestra solo los días y bloques libres del estilista; se incorporó la tabla `feriado_bloqueado` para bloquear días completos por feriados irrenunciables; se bloqueó automáticamente el horario de colación del salón (`13:00` a `14:00`, ocultándolo al agendar); y se unificó la baja en un único botón **Cancelar cita** que solicita motivo y limpia la agenda.
 
 ---
 
