@@ -71,6 +71,11 @@ public class CitaDaoMySql extends BaseDao implements CitaDAO {
             "SELECT p.id_producto, p.nombre, p.marca, p.precio, p.stock, cp.cantidad, cp.precio_aplicado "
                     + "FROM cita_producto cp JOIN producto p ON p.id_producto = cp.id_producto "
                     + "WHERE cp.id_cita = ?";
+    private static final String SQL_BLOQUES_OCUPADOS =
+            "SELECT fecha_hora_inicio, fecha_hora_fin FROM cita "
+                    + "WHERE id_estilista = ? AND estado IN ('PENDIENTE','CONFIRMADA','ATENDIDA') "
+                    + "AND fecha_hora_inicio >= ? AND fecha_hora_inicio < ? AND id_cita <> ? "
+                    + "ORDER BY fecha_hora_inicio";
 
     @Override
     public void insertar(Cita cita) throws PersistenciaException, HorarioNoDisponibleException {
@@ -192,6 +197,30 @@ public class CitaDaoMySql extends BaseDao implements CitaDAO {
         } catch (SQLException e) {
             throw traducir("No se pudo cargar la cita", e);
         }
+    }
+
+    @Override
+    public List<LocalDateTime[]> listarBloquesOcupados(int idEstilista, LocalDate desde, LocalDate hasta, int idCitaExcluir)
+            throws PersistenciaException {
+        List<LocalDateTime[]> bloques = new ArrayList<>();
+        try (Connection con = obtenerConexion();
+             PreparedStatement ps = con.prepareStatement(SQL_BLOQUES_OCUPADOS)) {
+            ps.setInt(1, idEstilista);
+            ps.setObject(2, desde.atStartOfDay());
+            ps.setObject(3, hasta.plusDays(1).atStartOfDay());
+            ps.setInt(4, idCitaExcluir);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    bloques.add(new LocalDateTime[] {
+                            rs.getObject("fecha_hora_inicio", LocalDateTime.class),
+                            rs.getObject("fecha_hora_fin", LocalDateTime.class)
+                    });
+                }
+            }
+        } catch (SQLException e) {
+            throw traducir("No se pudo consultar la disponibilidad del estilista", e);
+        }
+        return bloques;
     }
 
     @Override

@@ -7,7 +7,15 @@ import cl.duoc.peluqueria.exception.PersistenciaException;
 import cl.duoc.peluqueria.model.Cita;
 import cl.duoc.peluqueria.model.HorarioEstilista;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 public class CitaService {
 
@@ -35,6 +43,59 @@ public class CitaService {
     public void reprogramar(Cita cita) throws PersistenciaException, HorarioNoDisponibleException {
         validarReglasAgenda(cita);
         citaDao.actualizar(cita);
+    }
+
+    /**
+     * Calcula los días y horas libres de un estilista en los próximos {@code diasAdelante} días,
+     * considerando su jornada semanal, la anticipación mínima y las citas ya ocupadas.
+     */
+    public Map<LocalDate, List<LocalTime>> obtenerDisponibilidad(
+            int idEstilista, int duracionMin, int diasAdelante, int idCitaExcluir) throws PersistenciaException {
+        int duracion = Math.max(15, duracionMin);
+        Map<DayOfWeek, HorarioEstilista> porDia = new EnumMap<>(DayOfWeek.class);
+        for (HorarioEstilista h : horarioDao.listarPorEstilista(idEstilista)) {
+            porDia.put(h.dia(), h);
+        }
+
+        LocalDate hoy = LocalDate.now();
+        LocalDate hasta = hoy.plusDays(Math.max(1, diasAdelante) - 1L);
+        List<LocalDateTime[]> ocupados = citaDao.listarBloquesOcupados(idEstilista, hoy, hasta, idCitaExcluir);
+        LocalDateTime minimoPermitido = LocalDateTime.now().plusMinutes(MINUTOS_ANTICIPACION);
+
+        Map<LocalDate, List<LocalTime>> disponibles = new LinkedHashMap<>();
+        for (LocalDate fecha = hoy; !fecha.isAfter(hasta); fecha = fecha.plusDays(1)) {
+            HorarioEstilista jornada = porDia.get(fecha.getDayOfWeek());
+            if (jornada == null) {
+                continue;
+            }
+            List<LocalTime> horasLibres = new ArrayList<>();
+            LocalTime t = jornada.inicio();
+            while (!t.plusMinutes(duracion).isAfter(jornada.fin())) {
+                LocalDateTime inicio = LocalDateTime.of(fecha, t);
+                LocalDateTime fin = inicio.plusMinutes(duracion);
+                if (!inicio.isBefore(minimoPermitido) && !chocaConOcupados(inicio, fin, ocupados)) {
+                    horasLibres.add(t);
+                }
+                LocalTime siguiente = t.plusMinutes(15);
+                if (!siguiente.isAfter(t)) {
+                    break;  // evita desborde si cruza medianoche
+                }
+                t = siguiente;
+            }
+            if (!horasLibres.isEmpty()) {
+                disponibles.put(fecha, horasLibres);
+            }
+        }
+        return disponibles;
+    }
+
+    private boolean chocaConOcupados(LocalDateTime inicio, LocalDateTime fin, List<LocalDateTime[]> ocupados) {
+        for (LocalDateTime[] bloque : ocupados) {
+            if (inicio.isBefore(bloque[1]) && fin.isAfter(bloque[0])) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void validarReglasAgenda(Cita cita) throws PersistenciaException, HorarioNoDisponibleException {

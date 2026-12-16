@@ -34,7 +34,11 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
 import javafx.scene.control.*;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 
 import java.time.DayOfWeek;
@@ -45,6 +49,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -52,7 +57,9 @@ import java.util.stream.Collectors;
 public class CitaController {
 
     private static final DateTimeFormatter FMT_FECHA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final DateTimeFormatter FMT_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter FMT_HORA = DateTimeFormatter.ofPattern("HH:mm");
+    private static final int DIAS_DISPONIBILIDAD = 21;
     private static final List<String> MOTIVOS_BAJA_CITA = List.of(
             "Por cancelación de hora",
             "No confirmó hora",
@@ -267,11 +274,173 @@ public class CitaController {
             btnAgendar.setText("Guardar cambios");
             actualizarHorarioEstilista();
             actualizarResumen();
-            Mensajes.info(lblMensaje, "Modificando cita #" + c.getId()
-                    + ". Revisa la disponibilidad del estilista, cambia fecha/hora o ítems y presiona Guardar cambios.");
+            int duracion = itemsCita.stream().mapToInt(ItemCita::getDuracionMin).sum();
+            Optional<LocalDateTime> elegido = mostrarVentanaDisponibilidad(c.getEstilista(), duracion, c.getId());
+            if (elegido.isPresent()) {
+                aplicarHorarioSeleccionado(elegido.get());
+                Mensajes.info(lblMensaje, "Nueva fecha seleccionada: " + FMT_FECHA_HORA.format(elegido.get())
+                        + ". Presiona 'Guardar cambios' para confirmar la modificación.");
+                btnAgendar.requestFocus();
+            } else {
+                Mensajes.info(lblMensaje, "Modificando cita #" + c.getId()
+                        + ". Cambia fecha, hora, estilista o ítems y presiona 'Guardar cambios'.");
+            }
         } catch (PersistenciaException e) {
             Mensajes.error(lblMensaje, e.getMessage());
         }
+    }
+
+    @FXML
+    private void onVerDisponibilidad() {
+        Estilista estilista = cbEstilista.getValue();
+        if (estilista == null) {
+            Mensajes.error(lblMensaje, "Selecciona primero un estilista para ver su disponibilidad.");
+            return;
+        }
+        int duracion = itemsCita.stream().mapToInt(ItemCita::getDuracionMin).sum();
+        int idExcluir = enEdicion != null ? enEdicion.getId() : 0;
+        try {
+            Optional<LocalDateTime> elegido = mostrarVentanaDisponibilidad(estilista, duracion, idExcluir);
+            if (elegido.isPresent()) {
+                aplicarHorarioSeleccionado(elegido.get());
+                String accion = enEdicion != null ? "Guardar cambios" : "Agendar cita";
+                Mensajes.info(lblMensaje, "Horario seleccionado: " + FMT_FECHA_HORA.format(elegido.get())
+                        + ". Presiona '" + accion + "' para confirmar.");
+                btnAgendar.requestFocus();
+            }
+        } catch (PersistenciaException e) {
+            Mensajes.error(lblMensaje, e.getMessage());
+        }
+    }
+
+    private void aplicarHorarioSeleccionado(LocalDateTime fechaHora) {
+        dpFecha.setValue(fechaHora.toLocalDate());
+        LocalTime hora = fechaHora.toLocalTime();
+        if (!cbHora.getItems().contains(hora)) {
+            cbHora.getItems().add(hora);
+        }
+        cbHora.setValue(hora);
+        actualizarHorarioEstilista();
+        actualizarResumen();
+    }
+
+    private Optional<LocalDateTime> mostrarVentanaDisponibilidad(
+            Estilista estilista, int duracionMin, int idCitaExcluir) throws PersistenciaException {
+        int duracion = Math.max(15, duracionMin);
+        Map<LocalDate, List<LocalTime>> disponibilidad = citaService.obtenerDisponibilidad(
+                estilista.getId(), duracion, DIAS_DISPONIBILIDAD, idCitaExcluir);
+
+        if (disponibilidad.isEmpty()) {
+            Mensajes.error(lblMensaje, estilista.getNombreCompleto()
+                    + " no tiene días ni horas disponibles en los próximos " + DIAS_DISPONIBILIDAD + " días.");
+            return Optional.empty();
+        }
+
+        Dialog<LocalDateTime> dialogo = new Dialog<>();
+        dialogo.setTitle("Disponibilidad de " + estilista.getNombreCompleto());
+        if (tabla.getScene() != null) {
+            dialogo.initOwner(tabla.getScene().getWindow());
+            dialogo.getDialogPane().getStylesheets().addAll(tabla.getScene().getStylesheets());
+        }
+
+        ButtonType btnElegir = new ButtonType("Seleccionar horario", ButtonBar.ButtonData.OK_DONE);
+        dialogo.getDialogPane().getButtonTypes().addAll(btnElegir, ButtonType.CANCEL);
+
+        Label lblCabecera = new Label("Estilista: " + estilista.getNombreCompleto()
+                + "  |  Duración estimada: " + duracion + " min");
+        lblCabecera.setStyle("-fx-font-weight: bold; -fx-font-size: 13px;");
+        Label lblSub = new Label("Elige un día disponible a la izquierda y luego una hora libre a la derecha:");
+        lblSub.setStyle("-fx-text-fill: #665B56; -fx-font-size: 12px;");
+
+        ListView<LocalDate> lvDias = new ListView<>(FXCollections.observableArrayList(disponibilidad.keySet()));
+        lvDias.setPrefWidth(250);
+        lvDias.setPrefHeight(270);
+        lvDias.setCellFactory(lv -> new ListCell<>() {
+            @Override
+            protected void updateItem(LocalDate fecha, boolean empty) {
+                super.updateItem(fecha, empty);
+                if (empty || fecha == null) {
+                    setText(null);
+                } else {
+                    int libres = disponibilidad.getOrDefault(fecha, List.of()).size();
+                    setText(abreviarDia(fecha.getDayOfWeek()) + " " + FMT_FECHA.format(fecha)
+                            + "  (" + libres + " horas libres)");
+                }
+            }
+        });
+
+        ListView<LocalTime> lvHoras = new ListView<>();
+        lvHoras.setPrefWidth(210);
+        lvHoras.setPrefHeight(270);
+        lvHoras.setCellFactory(lv -> new ListCell<>() {
+            @Override
+            protected void updateItem(LocalTime hora, boolean empty) {
+                super.updateItem(hora, empty);
+                if (empty || hora == null) {
+                    setText(null);
+                } else {
+                    setText(FMT_HORA.format(hora) + " a " + FMT_HORA.format(hora.plusMinutes(duracion)));
+                }
+            }
+        });
+
+        Button okButton = (Button) dialogo.getDialogPane().lookupButton(btnElegir);
+        okButton.setDefaultButton(true);
+        Runnable actualizarOk = () -> okButton.setDisable(
+                lvDias.getSelectionModel().getSelectedItem() == null
+                        || lvHoras.getSelectionModel().getSelectedItem() == null);
+
+        lvDias.getSelectionModel().selectedItemProperty().addListener((obs, ant, fecha) -> {
+            if (fecha != null) {
+                List<LocalTime> horas = disponibilidad.getOrDefault(fecha, List.of());
+                lvHoras.setItems(FXCollections.observableArrayList(horas));
+                if (!horas.isEmpty()) {
+                    lvHoras.getSelectionModel().selectFirst();
+                }
+            } else {
+                lvHoras.getItems().clear();
+            }
+            actualizarOk.run();
+        });
+        lvHoras.getSelectionModel().selectedItemProperty().addListener((obs, ant, act) -> actualizarOk.run());
+
+        // Doble clic en una hora confirma directamente
+        lvHoras.setOnMouseClicked(ev -> {
+            if (ev.getClickCount() == 2
+                    && lvDias.getSelectionModel().getSelectedItem() != null
+                    && lvHoras.getSelectionModel().getSelectedItem() != null) {
+                dialogo.setResult(LocalDateTime.of(
+                        lvDias.getSelectionModel().getSelectedItem(),
+                        lvHoras.getSelectionModel().getSelectedItem()));
+                dialogo.close();
+            }
+        });
+
+        lvDias.getSelectionModel().selectFirst();
+        actualizarOk.run();
+
+        VBox colDias = new VBox(6, new Label("Días disponibles"), lvDias);
+        VBox colHoras = new VBox(6, new Label("Horas libres"), lvHoras);
+        HBox.setHgrow(colDias, Priority.ALWAYS);
+        HBox.setHgrow(colHoras, Priority.ALWAYS);
+        HBox columnas = new HBox(14, colDias, colHoras);
+
+        VBox contenido = new VBox(10, lblCabecera, lblSub, columnas);
+        contenido.setPadding(new Insets(12, 14, 8, 14));
+        dialogo.getDialogPane().setContent(contenido);
+
+        dialogo.setResultConverter(btn -> {
+            if (btn == btnElegir) {
+                LocalDate d = lvDias.getSelectionModel().getSelectedItem();
+                LocalTime h = lvHoras.getSelectionModel().getSelectedItem();
+                if (d != null && h != null) {
+                    return LocalDateTime.of(d, h);
+                }
+            }
+            return null;
+        });
+
+        return dialogo.showAndWait();
     }
 
     @FXML

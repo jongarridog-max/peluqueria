@@ -3,6 +3,7 @@ package cl.duoc.peluqueria.dao;
 import cl.duoc.peluqueria.exception.*;
 import cl.duoc.peluqueria.model.*;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -15,6 +16,10 @@ public interface CitaDAO {
 
     /** Carga una cita completa (cliente, estilista, servicios y productos) para editarla. */
     Optional<Cita> buscarPorId(int idCita) throws PersistenciaException;
+
+    /** Lista los rangos [inicio, fin] ocupados de un estilista en un período, excluyendo una cita opcional. */
+    List<LocalDateTime[]> listarBloquesOcupados(int idEstilista, LocalDate desde, LocalDate hasta, int idCitaExcluir)
+            throws PersistenciaException;
 
     /** Cambia el estado. Al pasar a ATENDIDA descuenta el stock de los productos vendidos. */
     void cambiarEstado(int idCita, EstadoCita nuevo) throws PersistenciaException, StockInsuficienteException;

@@ -33,7 +33,11 @@
             </HBox>
         </GridPane>
 
-        <Label fx:id="lblHorarioEstilista" wrapText="true" style="-fx-text-fill: #555555; -fx-font-size: 11px;"/>
+        <HBox spacing="8" alignment="CENTER_LEFT">
+            <Label fx:id="lblHorarioEstilista" wrapText="true" HBox.hgrow="ALWAYS" maxWidth="Infinity"
+                   style="-fx-text-fill: #555555; -fx-font-size: 11px;"/>
+            <Button text="Ver disponibilidad" minWidth="-Infinity" onAction="#onVerDisponibilidad"/>
+        </HBox>
 
         <Separator/>
 
