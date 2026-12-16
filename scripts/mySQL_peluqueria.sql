@@ -233,7 +233,8 @@ JOIN cliente cl ON cl.id_cliente = c.id_cliente
 JOIN estilista e ON e.id_estilista = c.id_estilista;
 
 
-CREATE USER IF NOT EXISTS 'peluqueria_user'@'localhost' IDENTIFIED BY 'Duoc-2026.';
-ALTER USER 'peluqueria_user'@'localhost' IDENTIFIED BY 'Duoc-2026.';
+-- Usuario de aplicación (cambia 'CAMBIA_ESTA_CLAVE' por tu contraseña local y colócala en config.properties)
+CREATE USER IF NOT EXISTS 'peluqueria_user'@'localhost' IDENTIFIED BY 'CAMBIA_ESTA_CLAVE';
+ALTER USER 'peluqueria_user'@'localhost' IDENTIFIED BY 'CAMBIA_ESTA_CLAVE';
 GRANT ALL PRIVILEGES ON peluqueria_db.* TO 'peluqueria_user'@'localhost';
 FLUSH PRIVILEGES;
