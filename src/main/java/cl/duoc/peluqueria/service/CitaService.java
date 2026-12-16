@@ -27,6 +27,8 @@ import java.util.Set;
 public class CitaService {
 
     private static final int MINUTOS_ANTICIPACION = 60;
+    public static final LocalTime COLACION_INICIO = LocalTime.of(13, 0);
+    public static final LocalTime COLACION_FIN = LocalTime.of(14, 0);
     private static final DateTimeFormatter FMT_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final CitaDAO citaDao;
@@ -94,7 +96,9 @@ public class CitaService {
             while (!t.plusMinutes(duracion).isAfter(jornada.fin())) {
                 LocalDateTime inicio = LocalDateTime.of(fecha, t);
                 LocalDateTime fin = inicio.plusMinutes(duracion);
-                if (!inicio.isBefore(minimoPermitido) && !chocaConOcupados(inicio, fin, ocupados)) {
+                if (!inicio.isBefore(minimoPermitido)
+                        && !chocaConColacion(inicio.toLocalTime(), fin.toLocalTime())
+                        && !chocaConOcupados(inicio, fin, ocupados)) {
                     horasLibres.add(t);
                 }
                 LocalTime siguiente = t.plusMinutes(15);
@@ -108,6 +112,10 @@ public class CitaService {
             }
         }
         return disponibles;
+    }
+
+    private boolean chocaConColacion(LocalTime inicio, LocalTime fin) {
+        return inicio.isBefore(COLACION_FIN) && fin.isAfter(COLACION_INICIO);
     }
 
     private boolean chocaConOcupados(LocalDateTime inicio, LocalDateTime fin, List<LocalDateTime[]> ocupados) {
@@ -134,6 +142,11 @@ public class CitaService {
         if (feriado.isPresent()) {
             throw new HorarioNoDisponibleException("El día " + FMT_FECHA.format(inicio.toLocalDate())
                     + " está bloqueado (" + feriado.get().motivo() + "). No se pueden agendar citas.");
+        }
+
+        if (chocaConColacion(inicio.toLocalTime(), cita.getFin().toLocalTime())) {
+            throw new HorarioNoDisponibleException(
+                    "Horario de colación (13:00 a 14:00): la peluquería permanece cerrada en ese bloque.");
         }
 
         String nombre = cita.getEstilista().getNombreCompleto();

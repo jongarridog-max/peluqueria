@@ -51,6 +51,9 @@
                         <Label fx:id="lblRangoSemana" style="-fx-text-fill: #0d47a1; -fx-font-size: 11px;"/>
                     </HBox>
                     <VBox fx:id="boxHorarios" spacing="4"/>
+                    <Label text="Colación del salón: 13:00 a 14:00 (bloqueado automáticamente; no aparece para agendar citas)."
+                           wrapText="true"
+                           style="-fx-background-color: #FFF8E1; -fx-border-color: #FFE082; -fx-text-fill: #8D4E00; -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 5 8 5 8; -fx-background-radius: 6; -fx-border-radius: 6;"/>
                     <HBox spacing="8" alignment="CENTER_LEFT">
                         <Button text="Bloquear día feriado" minWidth="-Infinity" styleClass="btn-peligro"
                                 onAction="#onGestionarFeriados"/>

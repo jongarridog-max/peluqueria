@@ -577,7 +577,12 @@ public class CitaController {
         for (int h = 9; h <= 20; h++) {
             for (int m = 0; m < 60; m += 15) {
                 if (h == 20 && m > 0) break;
-                bloques.add(LocalTime.of(h, m));
+                LocalTime t = LocalTime.of(h, m);
+                // Oculta el bloque de colación (13:00 a 13:45) para que no aparezca al agendar
+                if (!t.isBefore(CitaService.COLACION_INICIO) && t.isBefore(CitaService.COLACION_FIN)) {
+                    continue;
+                }
+                bloques.add(t);
             }
         }
         cbHora.setItems(bloques);
