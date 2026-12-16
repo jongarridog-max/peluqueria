@@ -202,14 +202,17 @@ El detalle completo de los casos de prueba funcionales (CRUD, validaciones de RU
 **Esquema relacional verificado en MySQL (10 tablas):**  
 ![Tablas MySQL](capturas/00_mysql_tablas.jpg)
 
-**CRUD de catálogo de servicios conectado a MySQL:**  
-![Catálogo de servicios](capturas/02_registro_servicio_manicure.png)
+**Validación en Catálogo de servicios y diseño visual:**  
+![Validación de servicios](capturas/04_validacion_duracion_servicio.jpg)
 
-**Agenda y agendamiento de citas con control de horarios:**  
-![Agenda de citas](capturas/08_cita_agendada.jpg)
+**Control anti-choque de horarios en Agenda y citas:**  
+![Choque de horarios](capturas/09_choque_horarios.jpg)
 
-**Manejo controlado de errores de conexión/credenciales MySQL (sin cierre inesperado):**  
-![Error controlado MySQL](capturas/17_error_conexion_controlado.png)
+**Cita marcada como Atendida con producto y descuento de stock:**  
+![Cita atendida con stock](capturas/16_cita_atendida_stock.png)
+
+**Manejo controlado con MySQL apagado (sin cierre inesperado):**  
+![Error controlado MySQL](capturas/17_error_conexion_mysql_apagado.png)
 
 ---
 

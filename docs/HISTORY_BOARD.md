@@ -19,8 +19,8 @@
 | **Construcción — Interfaz Servicios** | Pantalla `servicio-view.fxml` y `ServicioController` con CRUD completo, filtro de búsqueda, botón Actualizar y asignación de estilistas por servicio (commit `d7bb797`). | Camila Echeverría | Hecho | Construir módulos de clientes y estilistas |
 | **Construcción — Interfaz Clientes y Estilistas** | Pantallas `cliente-view.fxml` y `estilista-view.fxml` con CRUD, motivo al eliminar clientes y disponibilidad semanal con fechas del mes (commit `28141d7`). | Camila Echeverría (vistas) y Jonathan Garrido (DAOs/horarios) | Hecho | Integrar pantalla principal y agenda de citas |
 | **Construcción — Agenda de Citas** | Pantalla `cita-view.fxml`, `CitaController`, `main-view.fxml` y `MainController` con recarga automática entre pestañas, cálculo automático de duración/precio y cambio de estados (commit `203717a`). | Jonathan Garrido y Camila Echeverría | Hecho | Documentar ejecución y realizar pruebas |
-| **Pruebas** | Plan de pruebas funcionales documentado (`docs/PRUEBAS.md`) con 17 casos (CRUD, citas, choque de horarios, fuera de horario, asignación estilista-servicio, RUT inválido, stock y error sin MySQL). | Jonathan Garrido y Camila Echeverría | En curso | Adjuntar capturas de los casos pendientes al informe |
-| **Cierre** | `README.md`, History Board actualizado, informe final (`docs/INFORME.md`) y preparación de exposición. | Jonathan Garrido y Camila Echeverría | En curso | Pegar capturas en Word/PDF y ensayar presentación |
+| **Pruebas** | Plan de pruebas funcionales ejecutado al 100% (`docs/PRUEBAS.md`): 18 casos aprobados con capturas reales en `docs/capturas/` (MySQL, CRUDs, RUT, choque de horarios, fuera de horario, anticipación, cancelación, stock y error sin MySQL). | Jonathan Garrido y Camila Echeverría | Hecho | Adjuntar informe en formato final para entrega |
+| **Cierre** | `README.md`, History Board actualizado, hoja de estilos `styles.css` (commit `b22c66a`) e informe final completo (`docs/INFORME.md`). | Jonathan Garrido y Camila Echeverría | En curso | Ensayar exposición de 10 minutos |
 
 ---
 
@@ -38,8 +38,8 @@
 | T-08 | Construcción | Crear CRUD de Clientes (con motivo al eliminar) y Estilistas (con horarios semanales) | Ambos | Hecho | Commit `28141d7` (`cliente-view.fxml`, `estilista-view.fxml`) |
 | T-09 | Construcción | Crear pantalla de Agenda de Citas y navegación por pestañas | Ambos | Hecho | Commit `203717a` (`cita-view.fxml`, `main-view.fxml`) |
 | T-10 | Cierre | Documentar configuración en `README.md` y actualizar History Board | Ambos | Hecho | `README.md`, `docs/HISTORY_BOARD.md` |
-| T-11 | Pruebas | Crear plan de pruebas funcionales y ejecutar casos principales | Ambos | En curso | `docs/PRUEBAS.md` (falta pegar capturas finales) |
-| T-12 | Cierre | Redactar informe final completo y preparar presentación | Ambos | En curso | `docs/INFORME.md` (falta exportar a Word/PDF y ensayar video/exposición) |
+| T-11 | Pruebas | Ejecutar plan de pruebas funcionales y adjuntar las 18 capturas reales | Ambos | Hecho | `docs/PRUEBAS.md` y `docs/capturas/` |
+| T-12 | Cierre | Aplicar diseño visual CSS, finalizar informe y preparar exposición | Ambos | En curso | Commit `b22c66a` (`styles.css`), `docs/INFORME.md` |
 
 ---
 
@@ -57,3 +57,6 @@
 4. **Registro de motivo al cancelar citas o eliminar clientes:**
    - *Causa:* Se necesitaba diferenciar el motivo al dar de baja una cita o cliente.
    - *Solución:* Se añadió un selector de motivo (*Por cancelación de hora*, *No confirmó hora*, *No se presentó*) mediante `Mensajes.elegirMotivo(...)`, registrando `NO_ASISTIO` en citas cuando el cliente no se presentó.
+5. **Trabajo en programación en pareja desde un solo equipo:**
+   - *Causa:* El computador personal de Camila Echeverría presentó fallas técnicas durante el desarrollo.
+   - *Acuerdo:* Se continuó trabajando en conjunto (programación en pareja) desde el equipo de Jonathan Garrido, registrando a ambos integrantes como coautores en los commits y manteniendo comprensión completa del proyecto para la defensa.

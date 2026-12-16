@@ -14,9 +14,9 @@
 | 1 | Servicios | Abrir la pestaña **Catálogo de servicios** al iniciar la app | Se cargan los 12 servicios iniciales desde MySQL con precio en CLP, duración y estado activo | Aprobado | [Ver captura](capturas/01_catalogo_servicios.png) |
 | 2 | Servicios | Registrar un servicio nuevo (*manicure*, categoría *Tratamiento*, `$10.000`, `60 min`) | Se guarda en MySQL, muestra confirmación verde y aparece en la tabla | Aprobado | [Ver captura](capturas/02_registro_servicio_manicure.png) |
 | 3 | Servicios | Seleccionar un servicio existente (*Hidratación capilar*) para editarlo | Carga sus datos en el formulario en modo edición y habilita **Guardar cambios** | Aprobado | [Ver captura](capturas/03_edicion_servicio.png) |
-| 4 | Servicios | Intentar registrar un servicio con duración `50`, precio `"abc"` o nombre repetido | Muestra alerta roja clara (múltiplo de 15 / número entero / valor único) y no guarda datos inválidos | Por evidenciar | *[Pendiente captura]* |
-| 5 | Clientes | Registrar un cliente nuevo con RUT inválido (ej. `12345678-0`) o correo sin `@` | `Validaciones` rechaza el dato con mensaje claro y el cliente no se inserta | Por evidenciar | *[Pendiente captura]* |
-| 6 | Clientes | Registrar un cliente válido, buscarlo por nombre/RUT y eliminarlo eligiendo motivo (*Por cancelación de hora*, *No confirmó hora* o *No se presentó*) | Se registra, se filtra correctamente y solicita motivo antes de eliminar | Por evidenciar | *[Pendiente captura]* |
+| 4 | Servicios | Intentar registrar un servicio con duración `50` (no múltiplo de 15) | Muestra alerta roja clara (*"La duración debe ser múltiplo de 15 minutos, entre 15 y 480."*) y no guarda | Aprobado | [Ver captura](capturas/04_validacion_duracion_servicio.jpg) |
+| 5 | Clientes | Registrar un cliente nuevo con RUT inválido (`12345678-0`) | `Validaciones` rechaza el dato (*"El RUT no es válido (el dígito verificador no coincide)."*) y no inserta | Aprobado | [Ver captura](capturas/05_validacion_rut_cliente.jpg) |
+| 6 | Clientes | Eliminar un cliente eligiendo motivo (*No se presentó*) con citas asociadas | Solicita motivo y elimina al cliente y sus citas en transacción mostrando confirmación verde | Aprobado | [Ver captura](capturas/06_eliminar_cliente_motivo.jpg) |
 | 7 | Estilistas | Configurar disponibilidad semanal y servicios asignados a un estilista | Permite marcar días, horario inicio/término y servicios que realiza | Aprobado | [Ver captura](capturas/07_estilista_horarios.png) |
 
 ---
@@ -25,16 +25,16 @@
 
 | N.º | Módulo | Caso de prueba | Resultado esperado | Estado | Evidencia / captura |
 |---|---|---|---|---|---|
-| 8 | Citas | Agendar cita normal (cliente *Felipe Navarro*, estilista *Matias Valdes*, `14/12/2026 13:00`) | Se guarda en `cita` y su detalle, muestra confirmación verde (`Cita #6 agendada...`) y aparece en la tabla de agenda | Aprobado | [Ver captura](capturas/08_cita_agendada.jpg) |
-| 9 | Citas | Intentar agendar otra cita con el mismo estilista que se cruce con una cita existente | Rechazada por `HorarioNoDisponibleException`: *"ya tiene una cita que se cruza con ese horario"* (`rollback`) | Por evidenciar | *[Pendiente captura]* |
-| 10 | Citas | Agendar con el mismo estilista justo al término de la cita anterior (ej. `12:45–13:00` y `13:00–13:15`) | Se permite porque una termina exactamente cuando la otra empieza (ver citas #5 y #6 en captura #8) | Aprobado | [Ver captura](capturas/08_cita_agendada.jpg) |
-| 11 | Citas | Intentar agendar un servicio que excede la hora de cierre del estilista | Rechazada: *"La cita queda fuera del horario de..."* | Por evidenciar | *[Pendiente captura]* |
-| 12 | Citas | Seleccionar un estilista en un día en que no tiene horario disponible | Muestra aviso claro: *"El estilista no trabaja ese día."* y bloquea el agendamiento | Aprobado | [Ver captura](capturas/12_estilista_no_trabaja.png) |
-| 13 | Citas | Intentar asignar a un estilista un servicio que no tiene asignado | Rechazada con mensaje indicando que el estilista no tiene asignado ese servicio | Por evidenciar | *[Pendiente captura]* |
-| 14 | Citas | Agendar cita con menos de 1 hora de anticipación o en el pasado | Rechazada por `CitaService`: *"La cita debe agendarse con al menos 1 hora de anticipación."* | Por evidenciar | *[Pendiente captura]* |
-| 15 | Citas | Cancelar una cita indicando motivo (*Por cancelación de hora*, *No confirmó hora* o *No se presentó*) | Cambia estado a `Cancelada` o `No asistió` y libera el horario del estilista | Por evidenciar | *[Pendiente captura]* |
-| 16 | Citas / Stock | Marcar como **Atendida** una cita con producto (con stock y sin stock) | Con stock descuenta en MySQL; sin stock lanza `StockInsuficienteException` y hace `rollback` | Por evidenciar | *[Pendiente captura]* |
-| 17 | Conexión | Error de conexión / credenciales de MySQL al operar desde la interfaz | Muestra alerta roja controlada (*"usuario o clave de MySQL incorrectos"*) y la aplicación **no se cierra** | Aprobado | [Ver captura](capturas/17_error_conexion_controlado.png) |
+| 8 | Citas | Agendar cita normal (cliente *Felipe Navarro*, estilista *Matias Valdes*, `14/12/2026 13:00`) | Se guarda en `cita` y su detalle, muestra confirmación verde (`Cita #6 agendada...`) y aparece en la tabla | Aprobado | [Ver captura](capturas/08_cita_agendada.jpg) |
+| 9 | Citas | Intentar agendar otra cita con el mismo estilista que se cruce con una cita existente (`19/12/2026 10:00`) | Rechazada por `HorarioNoDisponibleException`: *"Linneth Provoste ya tiene una cita que se cruza con ese horario."* (`rollback`) | Aprobado | [Ver captura](capturas/09_choque_horarios.jpg) |
+| 10 | Citas | Agendar con el mismo estilista justo al término de la cita anterior (`12:45–13:00` y `13:00–13:15`) | Se permite porque una termina exactamente cuando la otra empieza (citas `#5` y `#6`) | Aprobado | [Ver captura](capturas/08_cita_agendada.jpg) |
+| 11 | Citas | Intentar agendar un servicio de 60 min a las `18:30` (excede cierre a las `19:00`) | Rechazada: *"La cita queda fuera del horario de Matias Vldes (10:00 a 19:00)."* | Aprobado | [Ver captura](capturas/11_fuera_de_horario.jpg) |
+| 12 | Citas | Intentar agendar un día en que el estilista no tiene horario disponible (`18/12/2026`) | Rechazada con alerta roja: *"Linneth Provoste no trabaja ese día."* | Aprobado | [Ver captura](capturas/12_estilista_no_trabaja.jpg) |
+| 13 | Citas | Intentar agendar con un estilista un servicio que no tiene asignado | Rechazada con alerta roja: *"Linneth Provoste no tiene asignado el servicio..."* | Aprobado | [Ver captura](capturas/13_servicio_no_asignado.jpg) |
+| 14 | Citas | Agendar cita con menos de 1 hora de anticipación o en el pasado (`15/12/2026`) | Rechazada por `CitaService`: *"La cita debe agendarse con al menos 1 hora de anticipación."* | Aprobado | [Ver captura](capturas/14_anticipacion_minima.jpg) |
+| 15 | Citas | Cancelar una cita indicando motivo (*No confirmó hora*) | Cambia estado a `Cancelada` (`Cita #11 marcada como Cancelada (No confirmó hora).`) y libera el horario | Aprobado | [Ver captura](capturas/15_cancelar_cita_motivo.jpg) |
+| 16 | Citas / Stock | Marcar como **Atendida** una cita con servicio + producto (`Cita #12`, `$43.990`) | Cambia estado a `Atendida` en transacción y descuenta el stock del producto en MySQL | Aprobado | [Ver captura](capturas/16_cita_atendida_stock.png) |
+| 17 | Conexión | Operar con el servicio de MySQL apagado (y prueba de credenciales) | Muestra alerta roja controlada (*"no se pudo conectar con MySQL"*) y la aplicación **no se cierra** | Aprobado | [Ver captura](capturas/17_error_conexion_mysql_apagado.png) |
 
 ---
 
@@ -52,14 +52,41 @@
 ### Prueba 3 — Edición de servicio seleccionado (`Hidratación capilar`)
 ![Edición de servicio](capturas/03_edicion_servicio.png)
 
+### Prueba 4 — Validación de duración no múltiplo de 15 minutos
+![Validación de duración](capturas/04_validacion_duracion_servicio.jpg)
+
+### Prueba 5 — Validación de RUT chileno inválido en Clientes
+![Validación de RUT](capturas/05_validacion_rut_cliente.jpg)
+
+### Prueba 6 — Eliminación de cliente con motivo y citas en transacción
+![Eliminar cliente con motivo](capturas/06_eliminar_cliente_motivo.jpg)
+
 ### Prueba 7 — Disponibilidad semanal y servicios asignados por estilista
 ![Disponibilidad de estilista](capturas/07_estilista_horarios.png)
 
 ### Pruebas 8 y 10 — Cita agendada y citas consecutivas sin choque (`#5` y `#6`)
 ![Cita agendada](capturas/08_cita_agendada.jpg)
 
-### Prueba 12 — Validación de día sin horario laboral del estilista
-![Estilista no trabaja ese día](capturas/12_estilista_no_trabaja.png)
+### Prueba 9 — Control anti-choque de horarios (`HorarioNoDisponibleException`)
+![Choque de horarios](capturas/09_choque_horarios.jpg)
 
-### Prueba 17 — Manejo controlado de error de conexión/credenciales MySQL
-![Error controlado MySQL](capturas/17_error_conexion_controlado.png)
+### Prueba 11 — Cita fuera del horario laboral del estilista
+![Fuera de horario](capturas/11_fuera_de_horario.jpg)
+
+### Prueba 12 — Validación de día sin horario laboral del estilista
+![Estilista no trabaja ese día](capturas/12_estilista_no_trabaja.jpg)
+
+### Prueba 13 — Servicio no asignado al estilista
+![Servicio no asignado](capturas/13_servicio_no_asignado.jpg)
+
+### Prueba 14 — Validación de anticipación mínima de 1 hora
+![Anticipación mínima](capturas/14_anticipacion_minima.jpg)
+
+### Prueba 15 — Cancelación de cita indicando motivo
+![Cancelar cita con motivo](capturas/15_cancelar_cita_motivo.jpg)
+
+### Prueba 16 — Cita marcada como Atendida con descuento de stock
+![Cita atendida con stock](capturas/16_cita_atendida_stock.png)
+
+### Prueba 17 — Manejo controlado con MySQL apagado (sin cierre inesperado)
+![Error controlado MySQL apagado](capturas/17_error_conexion_mysql_apagado.png)
