@@ -404,7 +404,7 @@ public class EstilistaController {
         txtRut.clear();
         txtNombre.clear();
         txtApellido.clear();
-        txtTelefono.clear();
+        txtTelefono.setText("+569");
         txtCorreo.clear();
         cbEspecialidad.setValue(null);
         chkActivo.setSelected(true);

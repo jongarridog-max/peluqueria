@@ -7,7 +7,7 @@
       fx:controller="cl.duoc.peluqueria.controller.ClienteController" spacing="16">
     <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
 
-    <VBox styleClass="card" spacing="10" prefWidth="370" minWidth="360">
+    <VBox styleClass="card" spacing="10" prefWidth="415" minWidth="405">
         <Label text="Datos del cliente" styleClass="section-title"/>
 
         <GridPane hgap="10" vgap="8">

@@ -208,7 +208,7 @@ public class ClienteController {
         txtRut.clear();
         txtNombre.clear();
         txtApellido.clear();
-        txtTelefono.clear();
+        txtTelefono.setText("+569");
         txtCorreo.clear();
         txtObservaciones.clear();
         btnGuardar.setText("Registrar");

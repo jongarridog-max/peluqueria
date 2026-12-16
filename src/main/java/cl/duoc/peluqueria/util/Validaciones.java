@@ -31,8 +31,13 @@ public final class Validaciones {
 
     public static String telefono(String valor) {
         String t = texto(valor, "El teléfono", 15).replace(" ", "");
+        if (t.matches("[0-9]{8}")) {
+            t = "+569" + t;
+        } else if (t.matches("9[0-9]{8}")) {
+            t = "+56" + t;
+        }
         if (!TELEFONO.matcher(t).matches()) {
-            throw new IllegalArgumentException("El teléfono debe tener entre 8 y 12 dígitos (puede iniciar con +).");
+            throw new IllegalArgumentException("El teléfono debe tener entre 8 y 12 dígitos (ejemplo: +56912345678).");
         }
         return t;
     }
